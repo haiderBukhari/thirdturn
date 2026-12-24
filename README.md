@@ -123,9 +123,9 @@ The first six tables belong to the clinic. The last group exists three times, on
 | --- | --- | --- | --- |
 | Clinic | `clinic_desk` | `read_case`, `read_receipt` | Book, approve, or contact a partner without a yes |
 | Clinic | `plan_reader` | `check_plans`, `find_shift` | Work out a plan itself. It reads the calculated one |
-| Mobility | `ride_agent` | `read_ride_offer` | Book or change a ride |
-| Imaging | `scan_agent` | `read_scan_window` | Change the scanner's schedule |
-| Interpretation | `language_agent` | `read_coverage` | Change interpreter hours |
+| Mobility | `dispatch_reader`, in network `ride_agent` | `read_ride_offer` | Book or change a ride |
+| Imaging | `scan_reader`, in network `scan_agent` | `read_scan_window` | Change the scanner's schedule |
+| Interpretation | `coverage_reader`, in network `language_agent` | `read_coverage` | Change interpreter hours |
 
 Each site publishes its agent with the official manifest and network files, on the unmodified runtime in [`vendor/agentic-web`](vendor/agentic-web). The clinic accepts only its three named partners.
 
