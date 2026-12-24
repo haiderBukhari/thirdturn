@@ -1,31 +1,231 @@
+<p align="center">
+  <img src="submission/screenshots/0-homepage.png" alt="ThirdTurn homepage: What could ten minutes change? A shuttle arriving at 08:50 lets Mina, Bilal, Jo and Noor each come seven days sooner." width="100%">
+</p>
+
 # ThirdTurn
 
-A clinic visit is cancelled. The date could help several people, but a shuttle that arrives ten minutes late blocks it. ThirdTurn finds the smallest change that would open it, asks the right partner with permission, and moves people earlier only if each of them agrees and staff confirm.
+**One cancelled clinic visit can help several people. ThirdTurn finds the smallest change that makes it possible, asks permission, and moves people earlier only if each of them agrees.**
 
-Everything here is synthetic. It is scheduling support, not medical advice.
+An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/), built on the official [agentic web runtime](https://github.com/cognizant-ai-labs/agentic-web). It is scheduling support with made-up people and dates, never medical advice.
 
-- **Four websites, four published agents.** Clinic, mobility, imaging and interpretation each own their record. They talk through the official browser runtime of the [agentic web project](https://github.com/cognizant-ai-labs/agentic-web).
-- **Agents read and explain. Code decides. People consent.** No agent can book, approve or refuse.
-- **Ask by typing or by voice.** A live call uses the same agents and the same rules. Permission is always a click, never a spoken word.
-- **Permission before contact.** A no sends nothing. A request that names a patient is stopped in code.
+[The problem](#the-problem) · [See it work](#see-it-work) · [Architecture](#architecture) · [Agents](#the-agents) · [Safety](#safety-rules-kept-in-code) · [Run it](#run-it) · [Tests](#tests) · [Limits](#what-is-real-and-what-is-not)
+
+## The problem
+
+A patient cancels January 7. The scan and the specialist are free, and Mina is ready to take the date. But Mina's shuttle arrives at 09:00, and check-in closes at 08:50. Ten minutes late, so the whole date is wasted.
+
+A visit is more than an empty slot. It needs a ride, a scanner, a specialist and sometimes an interpreter, and each one belongs to a different organization with its own website. Nobody sees the whole picture.
+
+![Three calendars. At 09:00 nobody can come. At 08:50 four people come 28 days sooner in total. When Bilal says no, three people still come 28 days sooner in total.](docs/images/story.png)
+
+ThirdTurn tests every arrival minute from 09:00 back to 08:30 and finds that **ten minutes is enough**. Mina takes January 7, Bilal takes Mina's date, and so on down the line. If somebody says no, their date is safe, and the plan is worked out again around them.
+
+## See it work
+
+![The guided demo playing by itself: find the smallest change, ask permission, a reply that is one minute late, a reply that fits, Bilal declining, three people accepting, and one receipt.](docs/images/demo.gif)
+
+The guided demo above plays by itself in the offline version, where the ride desk is simulated. It is shown here 2.6 times faster.
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="submission/screenshots/1-blocked.png" alt="The opening screen states the problem, the fix and the result, with a Click here marker on the next button"><br><b>1. The problem.</b> One line says what is wrong, what would fix it and who it helps.</td>
+    <td width="50%" valign="top"><img src="submission/screenshots/2-permission.png" alt="The permission panel lists exactly what would be sent"><br><b>2. Permission.</b> Staff see exactly what would be sent before anything leaves.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="submission/screenshots/4-after-a-refusal.png" alt="The plan after Bilal declines"><br><b>3. A refusal.</b> Bilal keeps January 21. Nobody asks why.</td>
+    <td width="50%" valign="top"><img src="submission/screenshots/5-receipt.png" alt="The receipt after staff confirm"><br><b>4. One receipt.</b> Confirming twice changes nothing the second time.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><img src="submission/screenshots/7-same-day.png" alt="Same day: a free shuttle compared with a CAD 18 ride"><br><b>Same day.</b> A free shuttle that moves others, or a paid ride that moves nobody.</td>
+    <td width="50%" valign="top"><img src="submission/screenshots/8-outage-drill.png" alt="Outage drill: a scanner fails across three clinics"><br><b>Outage drill.</b> A scanner fails, and six people need new dates.</td>
+  </tr>
+</table>
+
+### Every screen
+
+| Screen | What it is for |
+| --- | --- |
+| **Homepage** (`/`) | Move the shuttle and watch four appointments follow. It uses the same scheduling code as the application |
+| **Openings** (`/app`) | The main story: problem, fix, permission, reply, answers, confirmation |
+| **People** | Who is booked, who could move, and who has answered |
+| **Partners** | What each partner was asked, what left the clinic, and what came back |
+| **Activity** | Everything that happened and who allowed it, with search and export |
+| **Same day** and **Outage drill** | Two harder cases with their own rules |
+| **Agents** | Which agent may ask which, and its tools and limits |
+| **Testing** | 22 checks that run again in your own browser |
+| **Reports** | Three ways to fill a date, played side by side |
+| **Patient page** (`/patient`) | One person, their own two dates, and two equal answers |
+| **Ride, scan and language desks** (`/desk`) | Separate websites where each partner answers |
+
+## Architecture
+
+![Architecture. The clinic site and three partner sites run in the browser with a staff permission gate between them. One server function answers for four addresses. PostgreSQL gives each site its own schema and role. Otari and ElevenLabs are reached only from the server.](docs/images/architecture.png)
+
+- **Four real origins.** Clinic, mobility, imaging and interpretation each have their own address, agent, session and data. Code for one site cannot read another site's tables, because the database role forbids it.
+- **Agents read. Code decides. People consent.** The assistant explains what the code worked out. It has no tool that can book, approve or refuse.
+- **One server function.** It picks the site from the address, so four websites run as one deployment.
+
+### How one question travels
+
+![Sequence. Staff ask for the smallest change. The clinic asks permission. After a yes it sends one question without names. The dispatcher offers 08:50. The clinic reads the offer at its source, asks each patient, and staff confirm once for one receipt.](docs/images/request.png)
+
+A partner's notice is only a hint that something changed. The clinic then reads the fact from the partner's own address and checks the reference, date, price, access, version and expiry before using it.
+
+### The life of an opening
+
+![States. Blocked, found, asking, waiting, voting, ready, done. Staff can refuse and ask again. An 08:51 offer is too late. A person who says no leads to a new plan, and the others are asked again. A lost reply is looked up.](docs/images/life.png)
+
+Any real change makes a new revision, and every earlier yes stops counting. People are asked again about the exact plan they would get.
+
+### Stored data
+
+```mermaid
+erDiagram
+  ROOMS ||--|{ VISITS : "holds bookings"
+  ROOMS ||--o{ PROPOSALS : "one per revision"
+  ROOMS ||--o{ DECISIONS : "yes or no, per revision"
+  ROOMS ||--o| OPERATIONS : "at most one change"
+  ROOMS ||--o{ EVENTS : "activity log"
+  ROOMS ||--o{ PATIENT_LINKS : "one person each"
+  REQUESTS ||--o{ FACTS : "added, never edited"
+  REQUESTS ||--o{ INVITES : "one-time code"
+  REQUESTS ||--o{ SESSIONS : "desk sign-in"
+```
+
+The first six tables belong to the clinic. The last group exists three times, once for each partner. The database itself refuses two visits on one date, a move to a later date, and a second change to the same opening.
+
+## The agents
+
+| Site | Agent | Reads with | Cannot |
+| --- | --- | --- | --- |
+| Clinic | `clinic_desk` | `read_case`, `read_receipt` | Book, approve, or contact a partner without a yes |
+| Clinic | `plan_reader` | `check_plans`, `find_shift` | Work out a plan itself. It reads the calculated one |
+| Mobility | `ride_agent` | `read_ride_offer` | Book or change a ride |
+| Imaging | `scan_agent` | `read_scan_window` | Change the scanner's schedule |
+| Interpretation | `language_agent` | `read_coverage` | Change interpreter hours |
+
+Each site publishes its agent with the official manifest and network files, on the unmodified runtime in [`vendor/agentic-web`](vendor/agentic-web). The clinic accepts only its three named partners.
+
+**Ask by typing or by voice.** Press **Ask or call**. A call turns speech into text, uses the same agents and the same limits, and reads the answer aloud. Permission is always a click, never a spoken word.
+
+### How the plan is worked out
+
+1. List the earlier dates each person can really use: clearance, ride, scanner, interpreter and caregiver.
+2. Search every complete chain. Move the most people first, then save the most days.
+3. Solve it again with [Open Slots](ThirdTurn-Open-Slots), a separate library in this repository. If the two disagree, no plan is shown.
+4. Repeat for each minute from 0 to 30 earlier, and keep the smallest change that helps the most people.
+
+## Safety rules, kept in code
+
+| Rule | How it is kept |
+| --- | --- |
+| A no sends nothing | The server refuses to contact a partner without a stored yes |
+| No names leave the clinic | A request that names a patient is stopped before anyone is asked to approve it |
+| Only the partner changes its own fact | A one-time code opens one desk for one question |
+| A yes covers one exact plan | Answers are tied to a revision and stop counting when it changes |
+| One change, even if the network fails | Repeating a confirmation returns the same receipt. A lost reply is looked up, never sent again blindly |
+| No reason for a refusal | The page never asks, so nothing is stored |
+| Keys stay on the server | Every use is counted, with a daily limit for each visitor and for everyone |
+| Visitors never see each other | Everyone gets their own room, and **Reset** ends every old session and link |
 
 ## Run it
 
-Needs Node 24, PostgreSQL 16 command-line tools, and Google Chrome for the browser tests.
+You need Node 24, the PostgreSQL 16 command-line tools, and Google Chrome for the browser tests.
 
 ```sh
+git clone https://github.com/haiderBukhari/thirdturn.git
+cd thirdturn
 npm install
 npm run build
 npm start
 ```
 
-Open http://127.0.0.1:8180 for the homepage, or http://127.0.0.1:8180/app to go straight to the application.
+| Site | Local address |
+| --- | --- |
+| Clinic homepage | http://127.0.0.1:8180 |
+| Clinic application | http://127.0.0.1:8180/app |
+| Mobility | http://localhost:8181 |
+| Imaging | http://[::1]:8183 |
+| Interpretation | http://[::1]:8184 |
 
-The assistant and live calls use two server keys. Copy `.env.example` to `.env` and fill them in. Visitors never need a key, and a key never reaches the page. Without them the rest of the product works the same.
+`npm start` makes a private database inside this folder and touches no other PostgreSQL. Stop it with `npm run db:stop`.
 
-## Read more
+**No server?** After the build, open `apps/clinic/dist/index.html`. It is one file that tells the whole story offline.
 
-[Status and test results](STATUS.md) · [Plan](PLAN.md) · [Put it online](docs/Deploy.md) · [Submission material](submission/)
+### Turn on the assistant and calls
+
+Everything else works without keys. To add the assistant and voice, copy the example and fill it in:
+
+```sh
+cp .env.example .env
+```
+
+| Variable | Needed for |
+| --- | --- |
+| `OTARI_API_KEY` | The AI assistant. Without it, a visitor can still use their own account |
+| `ELEVENLABS_API_KEY` | Live calls. Without it, the call button is hidden |
+| `TT_SECRET` | Signing calls between the four sites. Required online |
+| `CLINIC_ORIGIN`, `MOBILITY_ORIGIN`, `IMAGING_ORIGIN`, `LANGUAGE_ORIGIN` | The four public addresses. Online only |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | An outside database, such as Neon. Online only |
+
+Daily limits and other settings are in [`.env.example`](.env.example).
+
+### Put it online
+
+The four sites run as one Vercel Function with a Neon database, or as one container from the [`Dockerfile`](Dockerfile). Follow [docs/Deploy.md](docs/Deploy.md).
+
+## Tests
+
+Results from December 24, 2026, on one computer:
+
+| What | Command | Result |
+| --- | --- | --- |
+| Scheduling rules and server, on real PostgreSQL | `npm test` | 84 of 84 pass |
+| Everything a person does, in real Chrome | `npm run test:browser` | 50 of 50 pass |
+| Types | `npm run typecheck` | No errors |
+| Official challenge checker, 4 sites and 3 partner links | `npm run conformance` | All pass, with a real model answer on every site. It warns that local addresses are not HTTPS |
+
+The browser tests use separate browser sessions for staff, the dispatcher and a patient. They cover keyboard-only use, phone sizes, light and dark, and automated accessibility rules. The challenge checker needs the sites running, and it spends a few model calls if a key is set.
+
+Every result, and what real model runs got wrong, is in [STATUS.md](STATUS.md).
+
+## What is real, and what is not
+
+| Real | Made up or not done yet |
+| --- | --- |
+| Four separate websites that read each other's facts | The clinic, partners, people, dates and rides |
+| Scheduling worked out live, on every screen | Bookings. No hospital or ride company is connected |
+| A real AI model and real speech, when keys are set | Same day and Outage drill run in the browser only |
+| Permission, answers and receipts stored in PostgreSQL | Sign-in. In the demo, one visitor plays every role |
+
+- **It is not online yet.** The Vercel build has only been run on a local computer.
+- **No clinic has used it,** and we make no claim about health outcomes.
+- An AI answer usually takes 20 to 40 seconds.
+- Calls have not been tried by a person, on a phone or in Safari. A screen reader has not been tried either.
+
+## Find your way around
+
+```text
+apps/clinic/                Homepage, application, patient page and offline demo
+apps/partner/               One small app, used by all three partner sites
+packages/domain/            Rules, solvers, room logic and the agents' read tools
+packages/ui/                Shared components and styles
+services/                   The server for all four sites, and the AI and voice routes
+sites/                      What each site publishes: agents, tools and links
+db/schema.sql               One schema and one role for each site
+ThirdTurn-Engineering-Kit/  The first solver, data contracts and evidence
+ThirdTurn-Open-Slots/       The standalone scheduling library
+vendor/agentic-web/         Official runtime and checker, unmodified
+e2e/                        Tests in real Chrome
+docs/                       Deployment guide and the pictures on this page
+submission/                 Notes for judges, video script and screenshots
+```
+
+**Built with** React, TypeScript, Vite, Motion, Node, PostgreSQL, Otari and ElevenLabs.
+
+**Read more:** [Notes for judges](submission/Judge-instructions.md) · [Status and test results](STATUS.md) · [Plan](PLAN.md) · [Put it online](docs/Deploy.md)
+
+The pictures are made from code. Draw them again with `node scripts/readme-images.mjs`, and record the animation with `node scripts/readme-demo.mjs`.
 
 ## License
 

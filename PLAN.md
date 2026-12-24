@@ -4,7 +4,7 @@ Target submission January 8, 2027. Official deadline January 11, 2027, 16:00 UTC
 
 ## Design direction: a quiet operations console
 
-Replaced the teal, cream and lime direction on December 24 at the owner's request. The homepage, dashboard and call panel were redesigned the same day, on the [second canvas](https://claude.ai/artifact/8GXY3vnMZZB9AhstoR18rb).
+Replaced the teal, cream and lime direction on December 24 at the owner's request. The homepage, dashboard and call panel were redesigned the same day.
 
 | Decision | What it means on screen |
 | --- | --- |

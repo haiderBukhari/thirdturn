@@ -40,7 +40,7 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 - **Four separate sites.** Each has its own origin, database schema and role, assistant, manifest, resolved network and read action, on the unmodified official browser runtime.
 - **The signature story, live.** A refusal contacts nobody. After a yes, the dispatcher pairs with a one-time code, replies 08:51 then 08:50, and the clinic reads each new version from the mobility site. Bilal declines, everyone is asked again, staff confirm, one receipt.
 - **Clinic safety.** Server-side roles, answers tied to a revision, atomic change, repeated confirmations write once, a lost reply is resolved by lookup, reset ends old sessions.
-- **Partner facts.** Quotes are checked for reference, route, time, price, version and expiry. A notice is only a hint to read again.
+- **Partner facts.** Quotes are checked for reference, date, price, access, return time, version and expiry. A notice is only a hint to read again.
 - **Names stay inside.** If the assistant writes a patient's name into a partner request, the page stops it before anyone is asked. This is a check in code, not only an instruction.
 - **No key for visitors.** The Otari and ElevenLabs keys live in the server's environment. Every use is counted in the database, with a daily limit per visitor and for everyone. A visitor may still use their own account, and that key never reaches this site.
 - **Live calls.** Press **Ask or call**, then **Start a call**. Speech becomes text, goes through the same chat, agents and rules, and the short answer is read out. Permission is always a click. Closing the panel hangs up. The site keeps no recording.
