@@ -20,7 +20,7 @@ A visit is more than an empty slot. It needs a ride, a scanner, a specialist and
 
 ![Three calendars. At 09:00 nobody can come. At 08:50 four people come 28 days sooner in total. When Bilal says no, three people still come 28 days sooner in total.](docs/images/story.png)
 
-ThirdTurn tests every arrival minute from 09:00 back to 08:30 and finds that **ten minutes is enough**. Mina takes January 7, Bilal takes Mina's date, and so on down the line. If somebody says no, their date is safe, and the plan is worked out again around them.
+ThirdTurn tests every arrival minute from 09:00 back to 08:30 and finds that **ten minutes is enough**. Mina takes January 7, Bilal takes Mina's date, and so on down the line. If somebody says no, or says one date or detail is wrong for them, their booked date is safe, and the plan is worked out again around them.
 
 ## See it work
 
@@ -182,8 +182,8 @@ Results from December 24, 2026, on one computer:
 
 | What | Command | Result |
 | --- | --- | --- |
-| Scheduling rules and server, on real PostgreSQL | `npm test` | 84 of 84 pass |
-| Everything a person does, in real Chrome | `npm run test:browser` | 51 of 51 pass |
+| Scheduling rules and server, on real PostgreSQL | `npm test` | 87 of 87 pass |
+| Everything a person does, in real Chrome | `npm run test:browser` | 54 of 54 pass |
 | Types | `npm run typecheck` | No errors |
 | Official challenge checker, 4 sites and 3 partner links | `npm run conformance` | All pass, with a real model answer on every site. It warns that local addresses are not HTTPS |
 

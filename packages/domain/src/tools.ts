@@ -19,8 +19,9 @@ const means: Record<Phase, string> = {
 /** What a person should press now, in the page's own button names, so an assistant can point at it. */
 const nextStep = (r: Room, now: number): string => {
   const person = currentPlan(r, now).route.find(h => !r.votes.includes(h.person))?.person, desk = 'Press "Open the dispatcher’s desk in a new tab", choose "Offer 08:50" there, then come back. The answer appears on this page by itself'
+  const hold = r.holds?.find(h => h.who === 'Mina' && h.to === 0)
   return { blocked: 'Press "Find the smallest change"', found: 'Press "Review the request"', consent: 'Read the request, then press "Allow contact" or "Don’t contact"', denied: 'Press "Review the request again" if you want to ask after all',
-    whatif: 'Press "Clear the what-if"', waiting: desk, unavailable: desk, short: r.declines.includes('Mina') ? 'Mina said no, so this opening ends here. Press "Start over" to try another way' : desk, expired: 'Press "Ask for a fresh offer"',
+    whatif: 'Press "Clear the what-if"', waiting: desk, unavailable: desk, short: r.declines.includes('Mina') ? 'Mina said no, so this opening ends here. Press "Start over" to try another way' : hold ? hold.what === 'date' ? 'January 7 does not work for Mina, so this opening ends here. Press "Start over" to try another way' : `Mina asked staff to check the ${hold.what} for January 7. When it is right, press "Mark as sorted"` : desk, expired: 'Press "Ask for a fresh offer"',
     voting: `Press "Open ${person}’s view" and answer as ${person}. Each person says yes or no for themselves`, ready: 'Press the "Confirm" button. Only staff can do this', unknown: 'Press "Look up the receipt"', done: 'Nothing is left to do. Press "Start over" to play it again' }[phase(r, now)]
 }
 /** True if a text that is about to leave the clinic names a patient. Checked in code, whatever an assistant was told. */
@@ -42,6 +43,7 @@ export const tools: Tool[] = [
       ...(r.receipt ? { smallest_fix: 'none needed, the change is confirmed' }
         : plan.earlier ? { smallest_fix: 'already found, the ride now fits', proposed_moves: moves(plan), said_yes: r.votes.join(', ') || 'nobody yet', said_no: r.declines.join(', ') || 'nobody' }
         : { smallest_fix: hit ? `The shuttle arrives ${hit.delta} minutes earlier, by ${hhmm(hit.arrive)}. Then ${hit.plan.earlier} people could come sooner, ${hit.plan.waitDays} days in total: ${moves(hit.plan)}` : 'No earlier shuttle would help, because something else is in the way' }),
+      ...(r.holds?.length && !r.receipt ? { corrected_by_patients: r.holds.map(h => `${h.who}: ${h.what === 'date' ? `cannot come on ${dateLabel(days[h.to])}` : `${h.what} for ${dateLabel(days[h.to])} needs a staff check`}`).join('; ') } : {}),
       reference: r.scenario, open_date: day(0), step: phase(r, now), step_means: means[phase(r, now)], clinic_revision: r.rev, people_waiting: names.length, bookings_changed: r.unknown ? 'unknown until the receipt is read' : r.receipt?.gains.length ?? 0 }
   } },
   { name: 'check_plans', agent: 'plan_reader', about: 'Calculates the best chain on the current facts. Two solvers must agree.', input: 'None', run: (r, now): Reading => {

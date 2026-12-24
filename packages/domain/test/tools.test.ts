@@ -53,3 +53,21 @@ test('a text that names a patient is recognised, and an ordinary request is not'
   for (const t of ['Can Mina arrive earlier?', 'ride for MINA', 'for Jo, please', '{"who":"bilal"}', 'Noor’s ride', 'Ｍｉｎａ']) assert.equal(namesAPatient(t), true, t)
   for (const t of ['Current ride offer for reference DEMO_JO4MINA7XX, Jan 7?', 'Any job north of Stop C?', 'Enjoy']) assert.equal(namesAPatient(t), false, t)
 })
+test('a correction removes one date, keeps the rest, and staff cannot lift the patient’s own limit', () => {
+  const voting = run(asked(), { type: 'offer', arrive: 530 }), no = (r: Room, who: 'Mina' | 'Noor' | 'Bilal', what: 'date' | 'travel' | 'support') => act(r, { type: 'correct', who, what, rev: r.rev }, T)
+  const moves = (r: Room) => String(read('read_case', r).proposed_moves)
+  // Noor rules out January 28 only, and is then offered January 21 instead.
+  const noor = no(act(voting, { type: 'accept', who: 'Mina', rev: voting.rev }, T), 'Noor', 'date')
+  assert.deepEqual([noor.votes, noor.voided, noor.declines, noor.receipt], [[], ['Mina'], [], null])
+  assert.match(moves(noor), /Noor from Feb 4 to Jan 21/); assert.match(String(read('read_case', noor).corrected_by_patients), /Noor: cannot come on Jan 28/)
+  assert.throws(() => act(noor, { type: 'settle', who: 'Noor', to: 3 }, T), /FORBIDDEN/)
+  assert.throws(() => act(noor, { type: 'correct', who: 'Noor', what: 'travel', rev: voting.rev }, T), /CONFLICT/)
+  // Mina's travel is wrong. The opening waits for staff, and settling asks everyone again.
+  const mina = no(voting, 'Mina', 'travel')
+  assert.match(String(read('read_case', mina).next_step_for_the_visitor), /Mark as sorted/); assert.equal(read('check_plans', mina).people_earlier, 0)
+  const back = act(mina, { type: 'settle', who: 'Mina', to: 0 }, T)
+  assert.equal(read('check_plans', back).people_earlier, 4); assert.deepEqual([back.votes, back.holds], [[], []])
+  assert.throws(() => no(voting, 'Bilal', 'support'), /BAD_INPUT/)
+  // A room saved before corrections existed still works.
+  const { holds: _, ...old } = voting; assert.equal(read('check_plans', old as Room).people_earlier, 4)
+})

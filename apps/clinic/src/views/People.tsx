@@ -8,8 +8,8 @@ import type { Go } from '../App.tsx'
 import './care.css'
 
 const needs: Record<Person, string> = { Mina: 'Accessible ride', Bilal: 'Nothing extra', Jo: 'Interpreter', Noor: 'Caregiver' }
-const see = ['Each person’s booked, cleared and proposed dates', 'The support they need on the day', 'Their answer: yes, no, or not answered yet']
-const never = ['Why someone said no. Nobody asks, so it is never stored', 'Anything typed by a patient. Their page has two buttons and no text box', 'Medical details. This demo holds none']
+const see = ['Each person’s booked, cleared and proposed dates', 'The support they need on the day', 'Their answer: yes, no, or not answered yet', 'That a date does not work, or that travel or support needs a check']
+const never = ['Why someone said no. Nobody asks, so it is never stored', 'Anything typed by a patient. Their page has fixed choices and no text box', 'Medical details. This demo holds none']
 
 export function People({ room, now, go }: { room: Room; now: number; go: Go }) {
   const plan = currentPlan(room, now), open = votable(room, now), done = !!room.receipt && !room.unknown
@@ -17,15 +17,18 @@ export function People({ room, now, go }: { room: Room; now: number; go: Go }) {
   const cleared = Object.fromEntries(edgesFor({ arrive: CUTOFF, eligible: room.facts.clearance }).map((d, i) => [names[i], d])) as Record<Person, number[]>
   const next = open ? plan.route.find(h => !room.votes.includes(h.person))?.person : undefined
   const [picked, setPicked] = useState<Person | null>(null), who = picked ?? next ?? 'Mina'
+  const hold = (n: Person) => room.receipt ? undefined : room.holds?.findLast(h => h.who === n)
   const answer = (n: Person): [string, Tone] => room.unknown ? ['Outcome unknown', 'warn'] : room.receipt?.gains.some(g => g.person === n) ? ['Confirmed', 'ok']
     : room.facts.interrupted === n ? ['With staff', 'warn'] : room.declines.includes(n) ? ['Said no', ''] : room.votes.includes(n) ? ['Said yes', 'ok']
+    : hold(n) && !plan.gains.some(g => g.person === n) ? hold(n)!.what === 'date' ? ['Not that date', ''] : ['Needs a check', 'warn']
     : open && plan.gains.some(g => g.person === n) ? (room.voided.includes(n) ? ['Ask again', 'warn'] : ['Not answered', 'accent']) : ['No question', '']
   const gain = plan.gains.find(g => g.person === who), [a, tone] = answer(who), own = names.indexOf(who) + 1, asked = plan.gains.length
   const status = room.unknown ? 'The last confirmation got no reply. Look up the receipt on the opening first.' : done ? 'These date changes are confirmed in this simulation.'
     : allAgreed(room, now) ? 'Everyone affected said yes. Staff can confirm on the opening.' : open ? `${room.votes.length} of ${asked} answered yes. Open the next person’s own page to answer as them.`
     : 'Nobody has a question to answer yet. The ride for January 7 comes first.'
   const line = room.facts.interrupted === who ? `${who}’s own booking lost a service, so staff are handling it separately.` : room.declines.includes(who) ? `${who} said no and keeps ${day(own)}. That answer is final, and nobody asks why.`
-    : gain ? `${done ? 'Moved' : 'Could move'} from ${day(gain.from)} to ${day(gain.to)}, ${gain.days} days sooner.` : `Stays on ${day(own)}. No earlier date is proposed right now.`
+    : gain ? `${done ? 'Moved' : 'Could move'} from ${day(gain.from)} to ${day(gain.to)}, ${gain.days} days sooner.`    : hold(who) ? hold(who)!.what === 'date' ? `${who} cannot come on ${day(hold(who)!.to)} and keeps ${day(own)}.` : `${who} asked staff to check the ${hold(who)!.what} for ${day(hold(who)!.to)}. ${day(own)} stays booked meanwhile.`
+    : `Stays on ${day(own)}. No earlier date is proposed right now.`
   return (
     <div className="split ca-page">
       <div className="work">
@@ -59,7 +62,7 @@ export function People({ room, now, go }: { room: Room; now: number; go: Go }) {
         <h2>{who}</h2><p>{line}</p>
         <Facts rows={[['Booked', day(own)], ['Cleared for', cleared[who].length ? cleared[who].map(day).join(' or ') : 'No earlier date'], [done ? 'Moved to' : 'Proposed', gain ? day(gain.to) : 'No change'], ['Needs', needs[who]],
           ['Travel', !gain ? 'As already arranged' : who === 'Mina' ? people.Mina.travel : 'Stays the same'], ['Support', gain && people[who].support !== 'None needed' ? people[who].support : gain ? 'Nothing extra' : 'As already arranged'], ['Answer', <Chip key="a" tone={tone}>{a}</Chip>]]} />
-        <p className="quiet">{who}’s own page shows their two dates and two equal answers. Nothing about anyone else.</p>
+        <p className="quiet">{who}’s own page shows their two dates, two equal answers and a way to correct a detail. Nothing about anyone else.</p>
       </Panel>
     </div>
   )

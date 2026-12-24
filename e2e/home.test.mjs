@@ -47,6 +47,12 @@ test('the page opens before the assistant, behind one waiting screen', { timeout
   await heading(p, 'This page could not open.'); await p.getByRole('button', { name: 'Try again' }).waitFor()
   await c.close()
 })
+test('the study is cited with its limits and a link', { timeout: 20_000 }, async () => {
+  const p = await visit(); const words = await p.locator('.study').innerText()
+  assert.match(words, /ten US health systems chosen for how well their automated waitlists fill, eight left out/); assert.match(words, /do not describe every clinic/)
+  assert.equal(await p.locator('.waiting h2').evaluate(e => getComputedStyle(e).textAlign), 'start', 'no style of another screen leaks in')
+  assert.equal(await p.locator('#study').getAttribute('href'), 'https://doi.org/10.2196/90091')
+})
 test('launch, back, the direct address and old links', { timeout: 40_000 }, async () => {
   const p = await visit(); await click(p, 'launch'); await heading(p, 'January 7 is open'); await p.locator('.tr-story[open]').waitFor(); await click(p, 'story-skip'); assert.equal(new URL(p.url()).pathname, '/app')
   await click(p, 'view-reports'); await click(p, 'home'); await heading(p, 'What could ten minutes change?'); assert.equal(p.url(), origins.clinic + '/')

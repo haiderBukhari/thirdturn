@@ -128,7 +128,7 @@ summary{cursor:pointer;font-weight:500;padding:6px 0;list-style:none;display:fle
 .links{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.rules li>span{flex:none}
 
 /* live build: opening screen, pairing, partner sites, assistant */
-.waiting,.stuck{min-height:60vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center}.stuck{min-height:100vh}.stuck p{max-width:44ch;font-size:16px;line-height:24px}
+.loading,.stuck{min-height:60vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center}.stuck{min-height:100vh}.stuck p{max-width:44ch;font-size:16px;line-height:24px}
 /* The waiting screen. It is in the page itself, so it shows before any code has loaded. */
 .opening{display:none}#root:empty+.opening{display:grid;position:fixed;inset:0;overflow:hidden;background:var(--surface);color:var(--ink)}
 .opening>*{grid-area:1/1}.op-now{place-self:center;position:relative;display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px;text-align:center;animation:op-in .4s .12s both}

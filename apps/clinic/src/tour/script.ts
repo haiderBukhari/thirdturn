@@ -21,6 +21,7 @@ export function stopFor(room: Room, now: number, view: string, who: Person, live
     if (asked && who === 'Bilal' && !room.declines.length) return s(4, 'Now you are Bilal', 'This page shows only Bilal’s own dates. Say no here, to see what a refusal does to everyone else.', ['decline'], 'Keep my visit')
     if (asked) return s(4, `Now you are ${who}`, `${who} can come ${mine.days} days sooner, on ${day(mine.to)}. Nothing changes unless ${who} says yes.`, ['accept'], 'Accept')
     if (room.declines.includes(who)) return s(4, `${who} said no, and that is final`, 'Nobody asks why. ThirdTurn has already worked out a new plan without this person. Go back and look.', ['next-desk', 'back-desk'], 'Return to the clinic')
+    if (!mine && room.holds?.some(h => h.who === who)) return s(4, `${who} corrected a detail`, 'That date left the plan at once, and everyone else was worked out again. The booked visit never moved. Go back and look.', ['next-desk', 'back-desk'], 'Return to the clinic')
     const next = votable(room, now) && plan.route.find(h => !room.votes.includes(h.person))?.person
     return next ? s(4, `${who} said yes`, 'That answer covers this exact plan only. If the plan changes, the clinic must ask again. Next person.', ['next-person', 'back-desk'], `Open ${next}’s view`)
       : room.votes.includes(who) ? s(4, `${who} said yes, and that is everyone`, 'Nothing is booked yet. Go back to the clinic desk, where staff make the last decision.', ['next-desk', 'back-desk'], 'Return to the clinic')
@@ -38,11 +39,14 @@ export function stopFor(room: Room, now: number, view: string, who: Person, live
       : s(3, 'Now you are the ride desk', 'Only this desk can change the shuttle. Offer 08:51 first, to see that being one minute late still helps nobody.', ['offer-531'], 'Offer 08:51')
     case 'short': case 'unavailable':
       if (room.declines.includes('Mina')) return s(4, 'Mina said no, so the opening ends here', 'Only Mina was cleared for January 7. Every booking stays as it was. Start over to try another way.', ['restart'], 'Start over')
+      if (room.seen && room.holds?.some(h => h.who === 'Mina' && h.to === 0)) return room.holds.some(h => h.who === 'Mina' && h.what === 'date')
+        ? s(4, 'That date does not work for Mina', 'Only Mina was cleared for January 7. Every booking stays as it was. Start over to try another way.', ['restart'], 'Start over')
+        : s(4, 'Mina asked for a check first', 'Staff sort out the detail with Mina. Then Mina is asked again, and decides again.', ['settle-Mina'], 'Mark as sorted')
       return live ? s(3, 'Still too late', 'The clinic read the new time at its source and checked it. Go back to the ride desk’s tab and offer 08:50.', desk, 'Open the dispatcher', { yours: 'Only the ride desk can answer, so this step is yours.' })
         : s(3, ph === 'unavailable' ? 'No earlier ride' : 'One minute late, and still nobody', 'The clinic checked the reply against the 08:50 limit and nothing moved. Now offer the time it asked for.', ['offer-530'], 'Offer 08:50')
     case 'expired': return s(3, 'The offer ran out', 'An old offer is never used. Ask the ride desk for a fresh one.', ['review'], 'Ask for a fresh offer')
     case 'voting': return !room.declines.length && !room.votes.length && plan.gains.some(g => g.person === 'Bilal')
-      ? s(4, 'It fits. Now ask each person', 'Four people could come sooner, but these are only proposals. Start with Bilal, who will say no.', ['open-Bilal'], 'Open, next to Bilal')
+      ? s(4, 'It fits. Now ask each person', `${word(plan.earlier)} people could come sooner, but these are only proposals. Start with Bilal, who will say no.`, ['open-Bilal'], 'Open, next to Bilal')
       : room.declines.length && !room.votes.length
         ? s(4, `${room.declines.at(-1)} stays put, and ${word(plan.earlier).toLowerCase()} still move`, `${plan.gains.find(g => g.days > 7)?.person ?? 'The next person'} now skips ahead to fill the gap. Still ${plan.waitDays} days gained. Ask the others.`, ['ask-next'], `Open ${upcoming}’s view`)
         : s(4, `${room.votes.length} of ${plan.earlier} said yes`, 'Everyone in the plan answers for themselves, on their own page.', ['ask-next'], `Open ${upcoming}’s view`)

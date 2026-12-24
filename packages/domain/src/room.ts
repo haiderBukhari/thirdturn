@@ -1,8 +1,8 @@
 // One synthetic room. Pure functions: act(room, action, now) returns the next room or throws a RoomError.
 // Extends engine/rehearsal.mjs with consent, provider-owned offers, service facts and lost replies.
 import { days, names, type Person } from './kit.ts'
-import { CLOCK_START, CUTOFF, FACTS, USUAL_ARRIVAL, dateLabel, hhmm, makeQuote, toMin, type Facts, type RideQuote } from './fixture.ts'
-import { plan, smallestChange, type Inputs, type Plan } from './schedule.ts'
+import { CLOCK_START, CUTOFF, FACTS, USUAL_ARRIVAL, dateLabel, hhmm, makeQuote, people, toMin, type Facts, type RideQuote } from './fixture.ts'
+import { plan, smallestChange, type Hold, type Inputs, type Plan, type Topic } from './schedule.ts'
 
 export interface Entry { n: number; at: number; source: string; what: string; consent: string; rev: number; reason: string; result: string; bad?: boolean }
 export interface Receipt { id: string; rev: number; at: number; slots: number[]; open: number; gains: Plan['gains']; status: 'SIMULATED_CLINIC_CHANGE' }
@@ -25,6 +25,8 @@ export interface Room {
   seen: RideQuote | null
   contacts: number
   declines: Person[]; votes: Person[]; voided: Person[]
+  /** Dates a patient corrected. Rooms saved before this existed have none. */
+  holds?: Hold[]
   before: Plan['gains'] | null
   expiredNoted: boolean
   loseReply: boolean
@@ -37,6 +39,7 @@ export type Action =
   | { type: 'find' } | { type: 'review' } | { type: 'deny' } | { type: 'allow' }
   | { type: 'offer'; arrive: number } | { type: 'unavailable' }
   | { type: 'accept' | 'decline'; who: Person; rev: number }
+  | { type: 'correct'; who: Person; what: Topic; rev: number } | { type: 'settle'; who: Person; to: number }
   /** Live only. A quote the clinic server verified at its source. Older revisions are ignored. */
   | { type: 'quote'; revision: number; quote: RideQuote | null }
   | { type: 'askPartner'; partner: Partner; allow: boolean; by?: 'assistant' }
@@ -57,7 +60,7 @@ export const newRoom = (now = CLOCK_START, live = false, scenario = 'DEMO_A7'): 
 /** Once committed, the offer is judged at the moment of the commit. A later expiry cannot undo it. */
 export const isFresh = (r: Room, now: number) => !!r.seen && (r.receipt?.at ?? now) < Date.parse(r.seen.expiresAt)
 export function inputs(r: Room, now: number): Inputs & { source: 'usual' | 'offer' | 'whatif' } {
-  const base = { declines: r.declines, facts: r.facts }
+  const base = { declines: r.declines, facts: r.facts, holds: r.holds }
   if (r.whatIf) return { ...base, arrive: r.whatIf.arrive, fresh: r.whatIf.fresh, source: 'whatif' }
   if (r.seen) return { ...base, arrive: toMin(r.seen.arrive), fresh: isFresh(r, now), source: 'offer' }
   return { ...base, arrive: USUAL_ARRIVAL, fresh: true, source: 'usual' }
@@ -175,6 +178,24 @@ export function act(r: Room, a: Action, now: number): Room {
       }
       const n = bump({ ...r, before: p.gains, declines: [...r.declines, a.who], votes: r.votes.filter(x => x !== a.who), voided: r.voided.filter(x => x !== a.who) })
       return say(n, now, { source: `${a.who}, private view`, what: `Kept ${dateLabel(days[mine.from])}`, consent: 'Refused, and will not be asked again', reason: 'No reason requested', result: `Recalculated from original bookings. ${summary(n, now)}` + voidNote({ ...r, votes: r.votes.filter(x => x !== a.who) }) })
+    }
+    case 'correct': {
+      if (a.rev !== r.rev) throw new RoomError('CONFLICT')
+      if (!votable(r, now)) throw new RoomError(r.seen && !isFresh(r, now) ? 'EXPIRED' : 'NO_PROPOSAL')
+      const mine = currentPlan(r, now).gains.find(g => g.person === a.who)
+      if (!mine) throw new RoomError('NOT_AFFECTED')
+      if (a.what === 'support' && people[a.who].support === 'None needed') throw new RoomError('BAD_INPUT')
+      const others = { ...r, votes: r.votes.filter(x => x !== a.who) }
+      const n = bump({ ...others, before: null, voided: r.voided.filter(x => x !== a.who), holds: [...(r.holds ?? []), { who: a.who, to: mine.to, what: a.what }] })
+      return say(n, now, { source: `${a.who}, private view`, what: a.what === 'date' ? `Cannot come on ${dateLabel(days[mine.to])}` : `Asked staff to check the ${a.what} for ${dateLabel(days[mine.to])}`, consent: 'Not given for this date', reason: 'Corrected by the patient. No details requested',
+        result: `Recalculated from original bookings. ${summary(n, now)}` + voidNote(others) })
+    }
+    case 'settle': {
+      const hold = r.holds?.find(h => h.who === a.who && h.to === a.to)
+      if (!hold) throw new RoomError('BAD_INPUT')
+      if (hold.what === 'date') throw new RoomError('FORBIDDEN') // The patient's own limit. Staff cannot lift it.
+      const n = bump({ ...r, before: null, holds: r.holds!.filter(h => h !== hold) })
+      return say(n, now, { source: 'You, as staff', what: `Marked ${a.who}’s ${hold.what} for ${dateLabel(days[a.to])} as sorted`, consent: `${a.who} is asked again`, reason: 'Checked outside this demo', result: summary(n, now) + voidNote(r) })
     }
     case 'facts': {
       const n = bump({ ...r, facts: { ...r.facts, ...a.patch }, before: null })

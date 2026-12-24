@@ -2,6 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef } from 'react'
 import { names, type Person } from '@thirdturn/domain/kit.ts'
 import type { PatientCase } from '@thirdturn/domain/patient.ts'
+import type { Topic } from '@thirdturn/domain/schedule.ts'
 import { Facts, Icon, Mark, day, ease } from '@thirdturn/ui/ui.tsx'
 import './care.css'
 
@@ -13,10 +14,10 @@ const Visit = ({ label, date, sub, kind = '' }: { label: string; date: number; s
   <article className={`ca-visit ${kind}`}><span>{label}</span><b><small>Thursday</small>{long(date)}</b><p>{sub}</p></article>
 
 /** The patient's own page. Kept apart from the clinic app: no sidebar, no other names, no staff words. */
-export function Patient({ c, now, decide, presenter }: { c: PatientCase; now: number; decide: (d: 'accept' | 'decline') => void; presenter?: Presenter }) {
-  const { who, own, offer, booked, said, kept, cut } = c, waiting = !!offer && said, to = (offer ?? booked)?.to
+export function Patient({ c, now, decide, correct, presenter }: { c: PatientCase; now: number; decide: (d: 'accept' | 'decline') => void; correct: (what: Topic) => void; presenter?: Presenter }) {
+  const { who, own, offer, booked, said, kept, cut, fixed } = c, waiting = !!offer && said, to = (offer ?? booked)?.to
   const mins = c.expiresAt ? Math.ceil((Date.parse(c.expiresAt) - now) / 60_000) : 0
-  const state = booked ? 'booked' : cut ? 'cut' : waiting ? 'waiting' : offer ? 'offer' : kept ? 'kept' : 'none'
+  const state = booked ? 'booked' : cut ? 'cut' : waiting ? 'waiting' : offer ? 'offer' : kept ? 'kept' : fixed ? `fixed${fixed.to}` : 'none'
   const title = booked ? `You are booked for ${long(booked.to)}.` : cut ? 'The clinic needs to talk to you.'
     : offer && !said ? `Would you like to come on ${long(offer.to)}?` : offer ? `Thank you. You said yes to ${long(offer.to)}.` : `Your visit is on ${long(own)}.`
   const lead = booked ? `This replaces your visit on ${long(own)}. There is nothing more to do.`
@@ -24,7 +25,9 @@ export function Patient({ c, now, decide, presenter }: { c: PatientCase; now: nu
     : offer && !said ? `That is ${offer.days} days sooner. ${long(own)} stays yours unless you say yes and the clinic confirms.`
     : offer ? `You are still booked for ${long(own)} until the clinic confirms the change.`
     : c.unknown ? 'The clinic is checking its record. Please keep this date unless the clinic tells you otherwise.'
-    : kept ? 'You kept your date, and it is safe. You will not be asked about this opening again.' : 'Nothing needs an answer from you.'
+    : kept ? 'You kept your date, and it is safe. You will not be asked about this opening again.'
+    : fixed ? fixed.what === 'date' ? `Thank you for telling us. ${long(fixed.to)} will not be offered to you again, and your visit is safe.` : `Thank you for telling us. The clinic will check the ${fixed.what} for ${long(fixed.to)} before it offers that date again. Your visit is safe.`
+    : 'Nothing needs an answer from you.'
   // After an answer the page says something new, so reading starts at the top again.
   const head = useRef<HTMLHeadingElement>(null), last = useRef(state)
   useEffect(() => { if (last.current === state) return; last.current = state; scrollTo(0, 0); if (document.activeElement === document.body) head.current?.focus({ preventScroll: true }) }, [state])
@@ -37,6 +40,7 @@ export function Patient({ c, now, decide, presenter }: { c: PatientCase; now: nu
         <motion.div key={who + state} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .2, ease }}>
           <p className="from"><Mark />Demo clinic<span>For {who} only</span></p>
           {c.again && <p className="flag"><b>Something changed after you answered.</b> Your earlier answer no longer counts, so please look again.</p>}
+          {fixed && offer && <p className="flag info"><b>Thank you, {long(fixed.to)} is off the list.</b> This is a different date.</p>}
           {(booked || waiting) && <span className="bigtick"><Icon name="check" size={22} /></span>}
           <h1 id="patient-title" ref={head} tabIndex={-1}>{title}</h1>
           <p className="lead" role="status">{lead}</p>
@@ -52,9 +56,14 @@ export function Patient({ c, now, decide, presenter }: { c: PatientCase; now: nu
             {!said && <button id="accept" onClick={() => decide('accept')}><b>Accept {long(offer.to)}</b><span>Booked only after the clinic confirms</span></button>}
             <button id="decline" onClick={() => decide('decline')}><b>{said ? `Change my mind, keep ${long(own)}` : `Keep my visit on ${long(own)}`}</b><span>You will not be asked again</span></button>
             {!said && <p>Either answer is fine. You do not need to give a reason. {mins > 0 && `The offer is open for about ${mins} more ${mins === 1 ? 'minute' : 'minutes'}. If it ends, ${long(own)} is still yours.`}</p>}</div>}
+          {offer && <details id="correct" className="ca-correct"><summary>Something here is not right</summary>
+            <p>Choose one. The clinic sees only the line you choose. {long(own)} stays yours.</p>
+            <button id="fix-date" onClick={() => correct('date')}><b>I cannot come on {long(offer.to)}</b><span>This date will not be offered to you again. Another one might be</span></button>
+            <button id="fix-travel" onClick={() => correct('travel')}><b>My travel is wrong</b><span>The clinic checks it before asking you again</span></button>
+            {c.support !== 'None needed' && <button id="fix-support" onClick={() => correct('support')}><b>My support is wrong</b><span>The clinic checks it before asking you again</span></button>}</details>}
         </motion.div>
       </main>
-      {presenter && (said || kept || booked) && <div className="demonext"><span>Demo</span>{presenter.next && <button id="next-person" className="primary" onClick={() => presenter.setWho(presenter.next!)}>Open {presenter.next}’s view</button>}<button id="next-desk" className={presenter.next ? '' : 'primary'} onClick={presenter.back}>Return to the clinic</button></div>}
+      {presenter && (said || kept || booked || (fixed && !offer)) && <div className="demonext"><span>Demo</span>{presenter.next && <button id="next-person" className="primary" onClick={() => presenter.setWho(presenter.next!)}>Open {presenter.next}’s view</button>}<button id="next-desk" className={presenter.next ? '' : 'primary'} onClick={presenter.back}>Return to the clinic</button></div>}
     </div>
   )
 }

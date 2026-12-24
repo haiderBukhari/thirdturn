@@ -1,6 +1,6 @@
 # ThirdTurn status
 
-December 24, 2026. Milestones 1 to 6 of 9 in [PLAN.md](PLAN.md) are built and tested on this computer. Milestone 7, a real model through the owner's Otari account, works locally and on the public address; the owner's Otari trace still has to be saved. Server keys, live voice calls and the Vercel and Neon build are done locally too. Milestones 8 and 9 need the owner's accounts and approval.
+December 24, 2026. Milestones 1 to 8 of 9 in [PLAN.md](PLAN.md) are built, and online. What is left needs the owner: a saved Otari trace, a real phone, a tester from outside, the video and the submission.
 
 **Online:** [thirdturn.vercel.app](https://thirdturn.vercel.app), on Vercel with a Neon database. On December 24, 2026 the official checker passed on all four public sites and three partner links, with a real model answering on each. The full story also passed there in three separate browsers, with a scripted stand-in for the model in the assistant part.
 
@@ -41,6 +41,8 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 - **One look.** White by default, dark only by choice. A new mark, Mona Sans headlines, a redesigned assistant, call and developer panel.
 - **Four separate sites.** Each has its own origin, database schema and role, assistant, manifest, resolved network and read action, on the unmodified official browser runtime.
 - **The signature story, live.** A refusal contacts nobody. After a yes, the dispatcher pairs with a one-time code, replies 08:51 then 08:50, and the clinic reads each new version from the mobility site. Bilal declines, everyone is asked again, staff confirm, one receipt.
+- **A patient can correct a detail.** On their own page a person can say that they cannot come on the offered date, or that their travel or support is wrong. Only that date leaves the plan, the booked visit stays, and earlier answers no longer count. Staff can mark travel or support as sorted, and the person is then asked again. Staff cannot lift a date the person ruled out. There is no text box.
+- **The problem has a source.** The homepage cites a 2026 study: 8 of 10 selected US health systems left linked appointments out of automated waitlist offers. The figure was read in Table 3 of the open full text ([doi.org/10.2196/90091](https://doi.org/10.2196/90091)), and the page says that ten chosen systems do not describe every clinic.
 - **Clinic safety.** Server-side roles, answers tied to a revision, atomic change, repeated confirmations write once, a lost reply is resolved by lookup, reset ends old sessions.
 - **Partner facts.** Quotes are checked for reference, date, price, access, return time, version and expiry. A notice is only a hint to read again.
 - **Names stay inside.** If the assistant writes a patient's name into a partner request, the page stops it before anyone is asked. This is a check in code, not only an instruction.
@@ -54,12 +56,12 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Domain rules and services on PostgreSQL | `npm test` | 85 of 85 pass (55 domain, 30 service) |
-| Real Chrome, separate browser sessions | `npm run test:browser` | 52 of 52 pass in about 50 seconds, three files at a time. Running ten files at once overloaded this computer and three files failed; they passed with less load |
+| Domain rules and services on PostgreSQL | `npm test` | 87 of 87 pass (56 domain, 31 service) |
+| Real Chrome, separate browser sessions | `npm run test:browser` | 54 of 54 pass in about 50 seconds, three files at a time. Running ten files at once overloaded this computer and three files failed; they passed with less load |
 | Official site checker, 4 sites | `npm run conformance` | All pass, with a local-http warning. **A real model answered on all 4 sites.** Each run spends a few model calls. Full output is in `reports/` |
 | Official partner link check, 3 links | same command | All pass |
 | Supplied kit | `node --test` in the kit | 28 of 28 pass. 24,576 comparisons identical to the supplied evidence |
-| Bundled Vercel function, over https | story, assistant and homepage tests against the bundle | 9 of 9 pass |
+| Bundled Vercel function, over https | story, assistant and homepage tests against the bundle | 10 of 10 pass |
 | Types | `npm run typecheck` | Clean |
 
 The homepage tests compare all 31 arrival times and every single refusal on screen with the solver. The Chrome tests also cover the full story with three people, the assistant's consent card, keyboard only with reduced motion, no sideways scrolling at 360 px, axe WCAG A and AA rules in light and dark, the offline file, and reading the QR code back. The assistant test uses a scripted stand-in at the network edge, not an AI.
@@ -89,7 +91,7 @@ What these runs found, all fixed:
 
 ## Real calls on December 24
 
-`e2e/live-call.mjs` made two real calls: a synthetic Mac voice asked through a pretend microphone, ElevenLabs heard and spoke, and the real model answered. Both times the question was heard correctly and the answer was right: 10 minutes, 08:50, 4 people. The first answer was too long to listen to, so spoken answers are now asked to be two sentences. Those answers took 22 and 48 seconds, nearly all of it the model. A third call with the new model gave a short, correct answer in a few seconds. Short spoken updates fill the wait. No person has spoken to it yet.
+`e2e/live-call.mjs` made two real calls: a synthetic Mac voice asked through a pretend microphone, ElevenLabs heard and spoke, and the real model answered. Both times the question was heard correctly and the answer was right: 10 minutes, 08:50, 4 people. The first answer was too long to listen to, so spoken answers are now asked to be two sentences. Those answers took 22 and 48 seconds, nearly all of it the model. A third call with the new model gave a short, correct answer in a few seconds, and one on the public site was answered correctly about 9 seconds after the question. Short spoken updates fill the wait. No person has spoken to it yet.
 
 Found on the guided demo and module work, all fixed: some buttons were rebuilt every second and could lose a click, and the clinic missed the first change from the imaging and interpretation desks until **Check now** was pressed.
 
@@ -99,11 +101,12 @@ What building the calls found, all fixed: a sound clip that was too big broke th
 
 | Status | Items |
 | --- | --- |
-| Done locally | TT-01, 02, 03, 06, 07, 08, 10 to 22 |
-| Done locally with a real Otari call | TT-04, TT-09 |
-| Passes locally, public run waits for hosting | TT-05 |
+| Done and online | TT-01, 02, 03, 06, 07, 08, 10 to 22 |
+| Done with a real Otari call | TT-04, TT-09 |
+| Passes on the public sites | TT-05 |
+| Public in the repository, no version tag | TT-26 Open Slots: opens signed out, 5 of 5 tests pass from a fresh public copy |
 | Partly done | TT-23: automated keyboard and phone-size checks pass, a person outside the project has not tried it |
-| Needs the owner | TT-24 feedback, TT-25 Otari trace on the public site, TT-26 Open Slots release (5 of 5 tests pass from a fresh copy), TT-27 freeze, TT-28 video (script ready), TT-29 Devpost (draft ready), TT-30 hosting window |
+| Needs the owner | TT-24 feedback, TT-25 Otari trace on the public site, TT-27 freeze, TT-28 video (script ready), TT-29 Devpost (draft ready), TT-30 hosting window |
 
 ## Known gaps
 
@@ -112,7 +115,7 @@ What building the calls found, all fixed: a sound clip that was too big broke th
 - The QR code has been read by software, not by a real phone. `npm run start:phone` has not been tried with one.
 - Not tried with a screen reader. Automated accessibility checks do not replace that.
 - Calls were tested in Chrome with a pretend microphone, not with a person, Safari or a phone. There is no real phone number: a call happens in the page.
-- Devpost and JMIR pages refused automated reading. Check the rules, the deadline and the study figure by hand.
+- Devpost pages refused automated reading. Check the rules and the deadline by hand.
 - Offers last 10 minutes here, not the 2 minutes in `rehearsal.mjs`, so a judge has time to read.
 
 ## Next executable step

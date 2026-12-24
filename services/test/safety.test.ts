@@ -82,6 +82,18 @@ test('a patient is sent their own case and nothing about anyone else', async () 
     for (const other of ['Mina', 'Bilal', 'Jo', 'Noor'].filter(n => n !== who)) assert.ok(!new RegExp(`\\b${other}\\b`).test(text), `${who} saw ${other}`)
   }
 })
+test('a patient corrects their own date only, in three fixed choices, and staff cannot do it for them', async () => {
+  const { staff, links } = await offered(t.origins), noor = new Client(t.origins.clinic, links.Noor), at = async () => (await noor.go('GET', '/api/patient')).body.case as PatientCase
+  const send = async (body: Record<string, unknown>) => noor.go('POST', '/api/patient/correction', body), rev = (await at()).rev
+  for (const what of ['because I am ill', '', null]) assert.equal((await send({ revision: rev, what })).status, 400)
+  assert.equal((await send({ revision: rev - 1, what: 'support' })).status, 409)
+  assert.equal((await staff.act({ type: 'correct', who: 'Noor', what: 'date', rev })).status, 403)
+  const r = await send({ revision: rev, what: 'date' }), c = r.body.case as PatientCase
+  assert.equal(r.status, 200); assert.deepEqual(c.fixed, { to: 3, what: 'date' }); assert.deepEqual([c.own, c.offer?.to], [4, 2])
+  await staff.open(); assert.equal((await staff.act({ type: 'settle', who: 'Noor', to: 3 })).status, 403)
+  assert.equal((await send({ revision: c.rev, what: 'support' })).status, 200)
+  assert.equal((await at()).offer, null); assert.equal((await staff.act({ type: 'settle', who: 'Noor', to: 2 })).status, 200); assert.equal((await at()).offer?.to, 2)
+})
 test('each site’s database role is shut out of the others', async () => {
   for (const [role, table] of [['mobility', 'clinic.visits'], ['imaging', 'mobility.facts'], ['language', 'clinic.rooms'], ['clinic', 'mobility.facts']]) {
     await sql.query(`SET ROLE tt_${role}`)

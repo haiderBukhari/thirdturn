@@ -30,7 +30,7 @@ export const Mark = () => (
     <path d="M7.200 7.500v11M12.600 7.500v11M20.400 18.200 16.600 7.800" fill="none" stroke="var(--bar,#fff)" strokeWidth="2.700" strokeLinecap="round" /></svg>
 )
 /** The mark at work: the third bar turns while something loads. */
-export const Waiting = ({ text }: { text: string }) => <div className="waiting" role="status">
+export const Waiting = ({ text }: { text: string }) => <div className="loading" role="status">
   <svg className="turning" viewBox="4 4 18 18" aria-hidden="true"><path d="M7.200 7.500v11" /><path d="M12.600 7.500v11" /><path d="M20.400 18.200 16.600 7.800" /></svg><p>{text}</p></div>
 export const Stuck = ({ text }: { text: string }) => <div className="stuck" role="alert"><Mark /><h1>This page could not open.</h1><p>{text}</p><button className="primary" type="button" onClick={() => location.reload()}>Try again</button></div>
 export type Tone = '' | 'accent' | 'ok' | 'warn'

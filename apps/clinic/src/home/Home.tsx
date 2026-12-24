@@ -82,6 +82,8 @@ function Waiting() {
     <div><h2>The scanner was free. The shuttle was ten minutes late.</h2>
       <p>A patient cancelled January 7. The scan at 09:00 was open. So was the specialist at 11:00, and there was a ride home at 12:30. Staff had already cleared Mina to come.</p>
       <p>Mina’s shuttle reaches the clinic at 09:00. Check-in closes at 08:50. So the room stays empty, and four people keep waiting for dates that could have been closer.</p></div>
+    <aside className="study"><p><b>Eight of ten.</b> In a 2026 study of ten US health systems chosen for how well their automated waitlists fill, eight left out patients with linked appointments, such as a scan and a doctor’s visit.</p>
+      <p>Ten chosen systems do not describe every clinic. <a id="study" href="https://doi.org/10.2196/90091" target="_blank" rel="noopener">Read the study, Table 3</a></p></aside>
     <figure ref={ref} data-seen={seen}>
       <div className="tally" role="img" aria-label={rows.map(r => `${r.n} waits ${r.now} days, and could wait ${r.then}`).join('. ')}>
         {rows.map((r, k) => <div key={r.n}><b>{r.n}</b><span>{Array.from({ length: span }, (_, i) => <i key={i} className={i < r.then ? 'day' : i < r.now ? 'day extra' : ''} style={{ transitionDelay: `${k * 140 + (i - r.then) * 45}ms` }} />)}</span><em>{r.now} days<small>could be {r.then}</small></em></div>)}

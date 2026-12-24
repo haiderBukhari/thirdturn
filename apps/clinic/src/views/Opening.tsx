@@ -2,7 +2,7 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { names, type Person } from '@thirdturn/domain/kit.ts'
 import { CUTOFF, clockLabel, hhmm, rideRequest } from '@thirdturn/domain/fixture.ts'
-import { checks, edges, plan as planOf, smallestChange, sweep, type Plan } from '@thirdturn/domain/schedule.ts'
+import { checks, edges, plan as planOf, smallestChange, sweep, type Plan, type Hold } from '@thirdturn/domain/schedule.ts'
 import { inputs, phase, type Phase, type Room } from '@thirdturn/domain/room.ts'
 import { Chip, Facts, Panel, Section, Tick, day, ease, list, word, type Tone } from '@thirdturn/ui/ui.tsx'
 import { Arrivals, Board } from './Board.tsx'
@@ -34,6 +34,7 @@ function headline(ph: Phase, r: Room, p: Plan, arrive: number, delta: number | n
     case 'expired': return ['The ride offer ran out.', `An old offer cannot be used. Ask again for a fresh one. ${safe}`]
     case 'short': return late > 0 ? [`${late === 1 ? 'One minute' : `${late} minutes`} late. Still nobody.`, `${hhmm(arrive)} misses the 08:50 check-in, so the whole chain stays shut. ${safe}`]
       : r.declines.includes('Mina') ? ['Mina keeps January 14.', `Only Mina is cleared for January 7, so the date stays open. Nobody asked why. ${safe}`]
+      : r.holds?.some(h => h.who === 'Mina' && h.to === 0) ? r.holds.some(h => h.who === 'Mina' && h.what === 'date') ? ['Mina cannot come on January 7.', `Mina is the only person cleared for it, so the date stays open. ${safe}`] : ['Mina asked for a check first.', `January 7 waits until staff sort out one detail for Mina. ${safe}`]
       : ['The ride fits. Nobody can move.', `Another condition blocks January 7. ${safe}`]
     case 'voting': if (r.before && r.declines.length) {
       const who = r.declines.at(-1)!, was = r.before.reduce((n, g) => n + g.days, 0)
@@ -91,6 +92,8 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
   const cta = (id: string, label: string, f: () => void) => <button id={id} className="primary" onClick={f}>{label}</button>
   const device = live ? <Pair partner="mobility" room={room} live={live} now={now} /> : <Dispatch room={room} send={send} left={left} brief />
   const failing = evidence.filter(c => !c.ok).length
+  const holds = room.receipt ? [] : room.holds ?? [], mina = holds.find(h => h.who === 'Mina' && h.to === 0), alone = ph === 'short' && !!mina && evidence.every(c => c.ok)
+  const sorted = (h: Hold) => send({ type: 'settle', who: h.who, to: h.to })
   switch (ph) {
     case 'blocked':
       h2 = failing === 1 ? 'One thing does not fit' : `${word(failing)} things do not fit`
@@ -123,6 +126,14 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
       if (ph === 'short' && room.declines.includes('Mina') && evidence.every(c => c.ok)) {
         h2 = 'This opening ends here'; body = <><p>Mina said no, and that answer is final for this proposal. January 7 goes back to clinic staff to fill another way.</p></>
         actions = <button id="restart" onClick={reset}>Start over</button>; break
+      }
+      if (alone && mina!.what === 'date') {
+        h2 = 'This opening ends here'; body = <p>January 7 does not work for Mina, and staff cannot overrule that. The date goes back to clinic staff to fill another way.</p>
+        actions = <button id="restart" onClick={reset}>Start over</button>; break
+      }
+      if (alone) {
+        h2 = `Check Mina’s ${mina!.what}`; body = <><p>Mina says the {mina!.what} for January 7 is not right. Nobody asked for details here, so call Mina first. January 14 stays booked meanwhile.</p><p className="quiet">In this demo, pressing the button stands in for that call. Mina is then asked again.</p></>
+        actions = cta('settle-Mina', 'Mark as sorted', () => sorted(mina!)); break
       }
       h2 = ph === 'unavailable' ? 'The dispatcher has no earlier ride' : failing && !evidence.find(c => c.id === 'ride')!.ok ? `${hhmm(inp.arrive)} does not make it` : 'Something else is in the way'
       body = <>{ph === 'short' && <Checks rows={evidence.filter(c => !c.ok)} />}{device}<p className="quiet">The dispatcher can still change the reply.</p></>; break
@@ -161,7 +172,7 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
       actions = cta('restart', 'Start over', reset)
     }
   }
-  const cut = room.facts.interrupted, [label, tone, at] = status[ph]
+  const cut = room.facts.interrupted, [label, tone, at] = alone && mina!.what !== 'date' ? ['Needs a check', 'warn', 3] as const : status[ph]
   const ride = evidence.find(c => c.id === 'ride')!
   return (
     <div className="split">
@@ -180,6 +191,7 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
           {ph !== 'whatif' && <p className="stage"><span aria-hidden="true">{steps.map((s, i) => <i key={s} className={i < at ? 'past' : i === at ? 'now' : ''} />)}</span>{at < steps.length ? `Step ${at + 1} of ${steps.length}: ${steps[at]}` : 'All steps done'}</p>}
           <h2 ref={head} tabIndex={-1}>{h2}</h2>
           {cut && ph !== 'done' && <p className="flag"><b>Service interrupted.</b> {cut}’s {day(names.indexOf(cut) + 1)} booking lost a service. It is in the staff review queue and outside the optional chain.</p>}
+          {!alone && holds.map(h => <p key={h.who + h.to} className="flag">{h.what === 'date' ? <><b>{h.who} cannot come on {day(h.to)}.</b> That date is out of the plan for {h.who}.</> : <><b>{h.who} asked for a check.</b> The {h.what} for {day(h.to)} is not right, so that date waits. <button id={`settle-${h.who}`} className="text" onClick={() => sorted(h)}>Mark as sorted</button></>}</p>)}
           {body}
         </motion.div>
         <Guide room={room} plan={plan} failing={evidence.filter(c => !c.ok).map(c => c.detail)} best={hit} />
@@ -200,6 +212,7 @@ function Guide({ room, plan, failing, best }: { room: Room; plan: Plan; failing:
   const qa: [string, string][] = [
     ['Why is January 7 still empty?', plan.slots[0] === 0 ? 'It is not. Mina can take it on the current facts.' : room.declines.includes('Mina') ? 'Mina is the only person cleared for it, and Mina is keeping January 14.' : failing.length ? `Mina is the only person cleared for it. In the way: ${failing.join('. ')}.` : 'Mina is the only person cleared for it, and is not available for the optional chain.'],
     ['Has anything been booked?', room.unknown ? 'We cannot tell until the receipt is read.' : room.receipt ? `Yes, in this simulation. ${room.receipt.gains.length} dates changed under ${room.receipt.id}.` : 'No. Every original booking is still in place. Proposed dates need each person’s yes and a staff confirmation.'],
+    ['Is this a real problem?', 'Yes, in part. In a 2026 study of ten US health systems chosen for how well their automated waitlists fill, eight left out patients with linked appointments, such as a scan and a doctor’s visit. Ten chosen systems do not describe every clinic. The homepage links to the study.'],
     ['Did we create more capacity?', 'No. There is still one open date. It moves later in the calendar as people move earlier.'],
     ['What is the least we could ask for?', best ? `${best.delta} minutes on the shuttle. That is the smallest change among arrivals 0 to 30 minutes earlier. Other kinds of change were not tested.` : 'No earlier arrival within 30 minutes would help on the current facts.']
   ]

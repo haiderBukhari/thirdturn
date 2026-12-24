@@ -1,7 +1,10 @@
 import { days, edgesFor, names, planChain, smallestShift, solve, type EdgeInput, type Person, type Solution } from './kit.ts'
 import { CUTOFF, DAY_OFFSETS, hhmm, type Facts } from './fixture.ts'
 
-export interface Inputs { arrive: number; fresh: boolean; declines: Person[]; facts: Facts }
+/** A patient's correction. That one date leaves the plan at once. Only travel and support can be put right by staff. */
+export type Topic = 'date' | 'travel' | 'support'
+export interface Hold { who: Person; to: number; what: Topic }
+export interface Inputs { arrive: number; fresh: boolean; declines: Person[]; facts: Facts; holds?: Hold[] }
 export interface Plan extends Solution { gains: { person: Person; from: number; to: number; days: number }[] }
 
 const edgeInput = ({ arrive, fresh, declines, facts }: Inputs): EdgeInput => ({
@@ -10,7 +13,7 @@ const edgeInput = ({ arrive, fresh, declines, facts }: Inputs): EdgeInput => ({
 })
 /** Permitted earlier dates per person. An interrupted original leaves the optional chain entirely. */
 export function edges(i: Inputs): number[][] {
-  const row = edgesFor(edgeInput(i))
+  const row = edgesFor(edgeInput(i)).map((r, p) => r.filter(d => !i.holds?.some(h => h.who === names[p] && h.to === d)))
   const hit = i.facts.interrupted ? names.indexOf(i.facts.interrupted) : -1
   return hit < 0 ? row : row.map((r, p) => (p === hit ? [] : r.filter(d => d !== hit + 1)))
 }
@@ -38,7 +41,7 @@ export function smallestChange(i: Inputs, from = 540) {
   const target = Math.max(...rows.map(r => r.people))
   if (!target) return null
   const hit = rows.find(r => r.people === target)!
-  if (!i.facts.interrupted) {
+  if (!i.facts.interrupted && !i.holds?.length) { // The supplied kit knows neither of these.
     const kit = smallestShift({ ...edgeInput(i), arrive: from, current: true }, target)
     if (kit?.delta !== hit.delta) throw new Error('SOLVERS_DISAGREE')
   }

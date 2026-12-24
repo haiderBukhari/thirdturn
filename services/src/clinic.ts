@@ -5,6 +5,7 @@ import type { ServerResponse } from 'node:http'
 import { days, names, type Person } from '@thirdturn/domain/kit.ts'
 import { CUTOFF, rideRequest, toMin, type Facts, type RideQuote } from '@thirdturn/domain/fixture.ts'
 import { act, currentPlan, errorText, newRoom, votable, type Action, type Partner, type Room } from '@thirdturn/domain/room.ts'
+import type { Topic } from '@thirdturn/domain/schedule.ts'
 import { patientCase } from '@thirdturn/domain/patient.ts'
 import { networkOf, origins, phoneOrigin, roomLifetime, toolOf, type PartnerSite } from './config.ts'
 import { contracts, type Coverage, type Scan } from './contracts.ts'
@@ -65,6 +66,7 @@ export function staffAction(b: Record<string, unknown>): Action {
   const whom = (v: unknown) => names.includes(v as Person) ? v as Person : fail('BAD_INPUT') as never
   switch (b.type) {
     case 'find': case 'review': case 'deny': case 'allow': case 'lookup': return { type: b.type }
+    case 'settle': return { type: 'settle', who: whom(b.who), to: Number.isInteger(b.to) ? Number(b.to) : fail('BAD_INPUT') as never }
     case 'loseReply': return { type: 'loseReply', on: b.on === true }
     case 'refusal': return { type: 'refusal', who: whom(b.who), on: b.on === true }
     case 'whatIf': {
@@ -89,7 +91,7 @@ export function staffAction(b: Record<string, unknown>): Action {
       return { type: 'facts', patch }
     }
     case 'confirm': return { type: 'confirm', id: str(b.id), rev: Number.isInteger(b.rev) ? Number(b.rev) : fail('BAD_INPUT') as never, staff: b.staff === true }
-    default: return fail(b.type === 'accept' || b.type === 'decline' ? 'FORBIDDEN' : 'BAD_INPUT') // Staff cannot answer for a patient.
+    default: return fail(['accept', 'decline', 'correct'].includes(String(b.type)) ? 'FORBIDDEN' : 'BAD_INPUT') // Staff cannot answer for a patient.
   }
 }
 
@@ -305,6 +307,14 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
         if (next !== r) await sql.query('INSERT INTO decisions (room_id, generation, rev, person, decision) VALUES ($1, $2, $3, $4, $5) ON CONFLICT (room_id, generation, rev, person) DO UPDATE SET decision = excluded.decision, decided_at = now()', [row.id, row.generation, revision, p.person, decision])
         return next
       })
+      return { now: Date.now(), case: patientCase(out.room, Date.now(), p.person) }
+    }],
+    // One of three fixed choices about the offered date. There is no text field, so nothing private can be written here.
+    ['POST', /^\/api\/patient\/correction$/, async c => {
+      const p = await patient(c), { revision, what } = c.body
+      limit(`decide:${p.room_id}:${p.person}`, 60)
+      if (!Number.isInteger(revision) || !['date', 'travel', 'support'].includes(String(what))) return fail('BAD_INPUT')
+      const out = await change(p.room_id, p.generation, async r => act(r, { type: 'correct', who: p.person, what: what as Topic, rev: Number(revision) }, Date.now()))
       return { now: Date.now(), case: patientCase(out.room, Date.now(), p.person) }
     }]
   ]

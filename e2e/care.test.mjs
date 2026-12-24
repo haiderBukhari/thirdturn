@@ -40,6 +40,16 @@ test('every state of the patient page, without another name or a count', { timeo
   const q = await visit(['open-conditions'], { width: 390, height: 844 }); await q.selectOption('#c-cut', 'Mina')
   await q.evaluate(() => { location.hash = '#/patient/mina' }); await heading(q, 'The clinic needs to talk to you'); assert.match(await text(q, 'main'), /do not need to do anything/)
 })
+test('a patient corrects a detail: one date goes, another is offered, and staff sort out the rest', { timeout: 40_000 }, async () => {
+  const p = await visit([...offer, 'open-Noor'], { width: 390, height: 844 }); await heading(p, 'Would you like to come on January 28')
+  await p.locator('#correct > summary').focus(); await p.keyboard.press('Enter'); await p.locator('#fix-date').focus(); await p.keyboard.press('Enter')
+  await heading(p, 'Would you like to come on January 21'); assert.match(await text(p, 'main'), /January 28 is off the list/); assert.ok(!/Mina|Bilal|\bJo\b/.test(await text(p, 'main')))
+  await click(p, 'as-Bilal'); await p.locator('#correct > summary').click(); assert.equal(await p.locator('#fix-support').count(), 0, 'only people with support can correct it')
+  await click(p, 'as-Mina'); await p.locator('#correct > summary').click(); await click(p, 'fix-travel'); await heading(p, 'Your visit is on January 14'); assert.match(await text(p, 'main'), /will check the travel for January 7/)
+  await click(p, 'next-desk'); await heading(p, 'Mina asked for a check first'); assert.match(await text(p, '.panel'), /Noor cannot come on Jan 28|Check Mina’s travel/)
+  await click(p, 'settle-Mina'); await heading(p, 'Three people could come earlier'); assert.match(await text(p, '.panel'), /Noor cannot come on Jan 28/); assert.equal(await p.locator('#settle-Noor').count(), 0, 'staff cannot lift a date the patient ruled out')
+  await go(p, 'activity'); assert.match(await text(p, 'main'), /Marked Mina’s travel for Jan 7 as sorted/)
+})
 test('people: dates, answers and the next click while people are voting', { timeout: 20_000 }, async () => {
   const p = await visit(offer); await go(p, 'people'); await heading(p, 'People on this chain')
   assert.match(await p.locator('#row-Jo').textContent(), /Booked Jan 28\. Cleared for Jan 14 or Jan 21\. Proposed Jan 21, 7 days sooner\..*Not answered/)

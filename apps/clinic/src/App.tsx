@@ -67,7 +67,7 @@ function LivePatient({ who, live, now, tell, presenter }: { who: Person; live: L
   const [link, setLink] = useState<string | null>(null)
   useEffect(() => { let on = true; setLink(null); void live.link(who).then(l => { if (on) setLink(l) }); return () => { on = false } }, [who, live.generation])
   const p = usePatient(link, tell)
-  return p.case ? <Patient c={p.case} now={now} decide={d => p.decide(p.case!, d)} presenter={presenter} /> : <Waiting text="Opening this person’s own view" />
+  return p.case ? <Patient c={p.case} now={now} decide={d => p.decide(p.case!, d)} correct={w => p.correct(p.case!, w)} presenter={presenter} /> : <Waiting text="Opening this person’s own view" />
 }
 /** The guide is on until someone hides it, and stays hidden for them after that. */
 const remembered = () => { try { return localStorage.getItem('tt-guide') !== 'off' } catch { return true } }
@@ -130,7 +130,7 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
     const next = votable(room, now) ? currentPlan(room, now).route.find(h => h.person !== who && !room.votes.includes(h.person))?.person : undefined
     const presenter: Presenter = { setWho: p => go('patient', p), back: () => go('openings'), next }
     return <MotionConfig reducedMotion="user">{live ? <LivePatient who={who} live={live} now={now} tell={tell} presenter={presenter} />
-      : <Patient c={patientCase(room, now, who)} now={now} decide={type => send({ type, who, rev: room.rev })} presenter={presenter} />}{toast}{tour}</MotionConfig>
+      : <Patient c={patientCase(room, now, who)} now={now} decide={type => send({ type, who, rev: room.rev })} correct={what => send({ type: 'correct', who, what, rev: room.rev })} presenter={presenter} />}{toast}{tour}</MotionConfig>
   }
   return (
     <MotionConfig reducedMotion="user">

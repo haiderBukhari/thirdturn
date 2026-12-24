@@ -40,15 +40,15 @@ The dispatcher writes provider-owned state. The clinic can only read it after co
 | # | Milestone | Exit test | Status |
 | --- | --- | --- | --- |
 | 1 | Interactive Artifact | All 12 scenario rows and the consent, vote and receipt checks pass. Full story clicked through in a browser. | Done |
-| 2 | Clinic on the official runtime | `agent-manifest.json`, resolved network JSON, the functions in `tools.ts` as registered actions. `check_site.mjs` run and its report saved. | Done locally |
-| 3 | Mobility site on a second origin | The clinic shows 08:51, then 08:50, read through the published partner network. A denied consent causes no request at all. | Done locally |
+| 2 | Clinic on the official runtime | `agent-manifest.json`, resolved network JSON, the functions in `tools.ts` as registered actions. `check_site.mjs` run and its report saved. | Done, online |
+| 3 | Mobility site on a second origin | The clinic shows 08:51, then 08:50, read through the published partner network. A denied consent causes no request at all. | Done, online |
 | 4 | Real phone handoff | One-time expiring invite, QR plus short code, event stream used only as a hint to re-read. | Done, real phone not tried |
 | 5 | PostgreSQL rooms | Role-scoped sessions, atomic commit, idempotent operations. Two racing staff confirmations yield one receipt. | Done |
-| 6 | Imaging and language sites | Removing January 14 coverage after Bilal declines leaves only Mina able to move. | Done locally |
-| 7 | Live Otari run | Your own account, a redacted trace, one genuine difficulty noted. | Done locally, repeat on the public address |
-| 7b | Server keys, live calls, Vercel and Neon | Visitors need no key. A spoken question gets a spoken answer. The bundled function passes the full story. | Done locally, not deployed |
-| 8 | Open Slots public release | Link opens signed out, tests run from a fresh download. | Needs your approval to publish |
-| 9 | Freeze, record, submit | Conformance against the deployed URL, 110-second video in your voice, clean-profile rehearsal. | Not started |
+| 6 | Imaging and language sites | Removing January 14 coverage after Bilal declines leaves only Mina able to move. | Done, online |
+| 7 | Live Otari run | Your own account, a redacted trace, one genuine difficulty noted. | Done, also on the public address. Save a trace from your Otari account |
+| 7b | Server keys, live calls, Vercel and Neon | Visitors need no key. A spoken question gets a spoken answer. The bundled function passes the full story. | Done, online at thirdturn.vercel.app |
+| 8 | Open Slots public release | Link opens signed out, tests run from a fresh download. | Public in the repository, and passes from a fresh copy. No version tag |
+| 9 | Freeze, record, submit | Conformance against the deployed URL, 110-second video in your voice, clean-profile rehearsal. | Conformance passes on the public sites. Recording and submission need you |
 
 Cut in this order if time slips: regional stress test, same-day paid ride, extra report views. Never cut the partner read, the refusal or the receipt.
 

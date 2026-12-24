@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CLOCK_START } from '@thirdturn/domain/fixture.ts'
 import type { Person } from '@thirdturn/domain/kit.ts'
+import type { Topic } from '@thirdturn/domain/schedule.ts'
 import type { PatientCase } from '@thirdturn/domain/patient.ts'
 import { act, errorText, isFresh, newRoom, type Action, type Partner, type Room } from '@thirdturn/domain/room.ts'
 import { namesAPatient, tools } from '@thirdturn/domain/tools.ts'
@@ -194,9 +195,11 @@ export function usePatient(link: string | null, tell: Tell) {
     try { setState({ link, case: (await api('GET', '/api/patient', undefined, link)).case as PatientCase }) } catch (e) { if (['OLD_ROOM', 'FORBIDDEN'].includes((e as Error).message)) setGone(true) }
   }, [link])
   useEffect(() => { setGone(false); void read(); const id = setInterval(() => { if (!document.hidden) void read() }, 3000); return () => clearInterval(id) }, [read])
-  const decide = async (c: PatientCase, decision: 'accept' | 'decline') => {
-    try { tell(''); setState({ link: link!, case: (await api('POST', '/api/patient/decision', { version: 1, proposalId: 'CURRENT', revision: c.rev, decision }, link!)).case as PatientCase }) }
+  const answer = async (path: string, body: unknown) => {
+    try { tell(''); setState({ link: link!, case: (await api('POST', `/api/patient/${path}`, body, link!)).case as PatientCase }) }
     catch (e) { tell(message(e), true); await read() }
   }
-  return { case: state?.link === link ? state.case : null, gone, decide }
+  const decide = (c: PatientCase, decision: 'accept' | 'decline') => answer('decision', { version: 1, proposalId: 'CURRENT', revision: c.rev, decision })
+  const correct = (c: PatientCase, what: Topic) => answer('correction', { revision: c.rev, what })
+  return { case: state?.link === link ? state.case : null, gone, decide, correct }
 }
