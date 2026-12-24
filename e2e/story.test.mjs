@@ -39,8 +39,13 @@ test('the button opens the dispatcher’s desk in a new tab, more than once, and
   // A page that may not open tabs by script, as with a popup blocker. The button is a link, so it still works.
   await staff.evaluate(() => { window.open = () => null }); await desk(staff)
   const opens = async () => { const [tab] = await Promise.all([staff.context().waitForEvent('page'), click(staff, 'open-mobility')]); await heading(tab, 'Can Route A arrive earlier'); return tab }
-  const first = await opens(); assert.equal(new URL(first.url()).hash, ''); await staff.getByText('opened in another tab').waitFor()
+  const first = await opens(); assert.equal(new URL(first.url()).hash, ''); await staff.getByText('opens in another tab').waitFor()
   await first.close(); const second = await opens(); await click(second, 'offer-530'); await heading(staff, 'Four people could come earlier')
+  // A browser that opens no new tab at all: the same desk in this tab, then Back.
+  const one = await person(sys.browser, errors); await one.goto(origins.clinic + '/app'); await desk(one)
+  await one.evaluate(() => document.addEventListener('click', e => { if (e.target.closest('a[target=_blank]')) e.preventDefault() }))
+  await click(one, 'open-mobility'); await one.getByRole('link', { name: 'Open it in this tab' }).click(); await heading(one, 'Can Route A arrive earlier')
+  await click(one, 'offer-530'); await one.getByText('The clinic has your offer').waitFor(); await one.goBack(); if (!one.url().startsWith(origins.clinic)) await one.goBack(); await heading(one, 'Four people could come earlier')
   const old = await staff.context().newPage(); await old.goto(`${origins.clinic}/api/go/mobility?g=999`); await heading(old, 'The desk could not open')
   const stranger = await person(sys.browser, []); assert.equal((await stranger.goto(`${origins.clinic}/api/go/mobility?g=1`)).status(), 401)
   assert.deepEqual(errors, [])

@@ -17,7 +17,7 @@ export function Pair({ partner, room, live, now }: { partner: Partner; room: Roo
       <p className="who"><Icon name="partners" />{partnerName[partner]}<span>{new URL(live.partners[partner].origin).host}</span></p>
       <p>This is a separate website with its own record. Only the {staff[partner]} can change the answer there.</p>
       <a id={`open-${partner}`} className={answered ? 'button ca-full' : 'button primary ca-full'} href={`/api/go/${partner}?g=${live.generation}`} target="_blank" rel="noopener" onClick={() => { setInvite(null); setOpened(true) }}>Open the {deskName} in a new tab</a>
-      {opened && !answered && <p className="ca-opened" role="status"><Icon name="check" /><span><b>The {deskName} opened in another tab.</b> Choose a reply there, then come back to this tab.</span></p>}
+      {opened && !answered && <p className="ca-opened" role="status"><Icon name="check" /><span><b>The {deskName} opens in another tab.</b> Choose a reply there, then come back to this tab. No new tab? <a href={`/api/go/${partner}?g=${live.generation}`}>Open it in this tab</a>, reply, then press Back.</span></p>}
       {partner === 'mobility' && (invite && left > 0 ? <div className="qr">
         {invite.phoneUrl && <><p><b>Scan with a phone{live.phone && !invite.phoneUrl.startsWith('https:') ? ' on the same network' : ''}.</b> It opens the request.</p>
           <div role="img" aria-label="QR code that opens the dispatcher desk" dangerouslySetInnerHTML={{ __html: renderSVG(invite.phoneUrl, { border: 2 }) }} /></>}
