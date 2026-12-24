@@ -2,7 +2,7 @@
 
 December 24, 2026. Milestones 1 to 6 of 9 in [PLAN.md](PLAN.md) are built and tested on this computer. Milestone 7, a real model through the owner's Otari account, works locally and still has to be repeated on the public address. Server keys, live voice calls and the Vercel and Neon build are done locally too. Milestones 8 and 9 need the owner's accounts and approval.
 
-**Not done, and not claimed:** nothing is deployed, nothing is committed to Git, nothing is published or submitted, and no person outside the project has tried it.
+**Not done, and not claimed:** nothing is deployed or submitted, and no person outside the project has tried it.
 
 ## Run it
 
