@@ -35,7 +35,7 @@ test('every state of the patient page, without another name or a count', { timeo
   await click(p, 'accept'); await heading(p, 'You said yes to January 7'); assert.match(await text(p, 'main'), /still booked for January 14/); await only('waiting')
   await click(p, 'as-Bilal', 'decline'); await heading(p, 'Your visit is on January 21'); assert.match(await text(p, 'main'), /You kept your date/)
   await click(p, 'as-Mina'); await heading(p, 'Would you like'); assert.match(await text(p, 'main'), /Something changed after you answered/); await only('changed')
-  await click(p, 'accept', 'next-person', 'accept', 'next-person', 'accept', 'next-desk', 'confirm'); await heading(p, 'Three visits')
+  await click(p, 'accept', 'next-person', 'accept', 'next-person', 'accept', 'next-desk', 'confirm'); await heading(p, 'Three people. Twenty-eight')
   await p.evaluate(() => { location.hash = '#/patient/mina' }); await heading(p, 'You are booked for January 7'); await only('booked')
   const q = await visit(['open-conditions'], { width: 390, height: 844 }); await q.selectOption('#c-cut', 'Mina')
   await q.evaluate(() => { location.hash = '#/patient/mina' }); await heading(q, 'The clinic needs to talk to you'); assert.match(await text(q, 'main'), /do not need to do anything/)

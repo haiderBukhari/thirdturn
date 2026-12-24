@@ -6,10 +6,23 @@ const more = document.querySelector('#ask-more')
 app?.addEventListener('toggle', e => { if (e.target.matches?.('.ns-settings') && e.target.open) more.open = true }, true)
 /** Questions to press, for anyone who does not know what to ask. They go through the same box as typed ones. */
 const offerIdeas = () => {
-  const row = document.createElement('div'); row.className = 'ask-ideas'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Questions you can ask')
-  row.append(...JSON.parse(document.querySelector('#assistant').dataset.ideas).map(text => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text
+  const now = globalThis.thirdturn?.offer?.(), ideas = now?.ideas ?? JSON.parse(document.querySelector('#assistant').dataset.ideas), old = document.querySelector('.ask-ideas')
+  // Until the first question, the greeting follows the page as well.
+  const first = document.querySelector('#ns-msgs .ns-msg.bot'); if (now && first && document.body.classList.contains('can-ask') && !document.querySelector('#ns-msgs .ns-msg.user')) first.textContent = now.hello
+  if (old?.dataset.now === ideas.join()) return
+  const row = document.createElement('div'); row.className = 'ask-ideas'; row.dataset.now = ideas.join(); row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Questions you can ask')
+  row.append(...ideas.map(text => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text
     b.addEventListener('click', () => { document.querySelector('#ns-input').value = text; document.querySelector('#ns-send').click() }); return b }))
-  document.querySelector('#agent-app .ns-inputbar').before(row); document.querySelector('#ns-input').placeholder = 'Ask a question'
+  if (old) old.replaceWith(row); else document.querySelector('#agent-app .ns-inputbar').before(row)
+  document.querySelector('#ns-input').placeholder = 'Ask a question'
+}
+/** Under each answer: the records it was read from, taken from the runtime's trace. */
+const showSources = engine => {
+  const from = globalThis.thirdturn?.sources?.(engine.trace.events), last = [...document.querySelectorAll('#ns-msgs .ns-msg.bot')].at(-1)
+  if (!from || !last || last.nextElementSibling?.matches('.ask-sources')) return
+  const row = document.createElement('p'); row.className = 'ask-sources'; row.append(from.length ? 'Based on ' : 'No record was read for this answer.')
+  from.forEach((s, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = s.label; b.addEventListener('click', () => dispatchEvent(new CustomEvent('thirdturn:go', { detail: s.view }))); if (i) row.append(' · '); row.append(b) })
+  last.after(row); row.scrollIntoView({ block: 'nearest' })
 }
 let call // The live call, when this site offers one.
 const open = on => { if (!on) call?.end() // Closing the panel hangs up. Nothing listens out of sight.
@@ -48,6 +61,7 @@ export async function start() {
         const said = engine.history.at(-1); if (said?.role === 'assistant') said.content = result.text
       }
       dispatchEvent(new CustomEvent('thirdturn:reply', { detail: String(result.text ?? '') }))
+      setTimeout(() => showSources(engine), 60) // After the runtime has drawn the answer.
       return result
     }
     const needsKey = () => !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === 'demo')
@@ -57,6 +71,7 @@ export async function start() {
     offerIdeas()
     const connected = document.querySelector('#agent-app .ns-action-list')?.closest('details'); if (connected) more.append(connected) // Kept, one step away.
     if (!needsKey()) document.body.classList.add('can-ask')
+    offerIdeas(); addEventListener('thirdturn:room', offerIdeas)
     globalThis.thirdturnAssistant = { engine, needsKey }
     if (globalThis.MediaRecorder && navigator.mediaDevices && (await fetch('/api/voice').then(r => r.json(), () => ({}))).on) {
       const { setUpCall } = await import('./call.js')

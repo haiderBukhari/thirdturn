@@ -14,7 +14,7 @@ const scenes = [
 ]
 const HOLD = 5600
 /** The case in four moves. The dates come from the same solver as the schedule behind it. */
-export function Story({ start, close }: { start: (play: boolean) => void; close: () => void }) {
+export function Story({ start, close, explore, evaluate }: { start: (play: boolean) => void; close: () => void; explore: () => void; evaluate: () => void }) {
   const box = useRef<HTMLDialogElement>(null), still = useReducedMotion(), [k, setK] = useState(0), [on, setOn] = useState(!still)
   useEffect(() => { box.current?.showModal() }, [])
   useEffect(() => { if (!on) return; if (k === scenes.length - 1) { const id = setTimeout(() => setOn(false), 1200); return () => clearTimeout(id) } const id = setTimeout(() => setK(k + 1), HOLD); return () => clearTimeout(id) }, [on, k])
@@ -40,8 +40,10 @@ export function Story({ start, close }: { start: (play: boolean) => void; close:
         <button id="story-pause" type="button" className="ghost" onClick={() => { if (!on && k === scenes.length - 1) setK(0); setOn(v => !v) }}><Icon name={on ? 'pause' : 'play'} />{on ? 'Pause' : 'Play'}</button></div>
       <AnimatePresence mode="wait" initial={false}><motion.div key={k} className="tr-say" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .2, ease }}>
         <h2 id="story-title">{scenes[k].title}</h2><p>{scenes[k].text}</p></motion.div></AnimatePresence>
-      <div className="tr-go"><button id="story-play" type="button" className="primary" onClick={() => start(true)}><Icon name="play" />Play the demo for me</button>
-        <button id="story-guide" type="button" onClick={() => start(false)}>I’ll click, show me where</button><button id="story-skip" type="button" className="ghost" onClick={close}>Skip</button></div>
+      <div className="tr-go"><button id="story-play" type="button" className="primary" onClick={() => start(true)}><b><Icon name="play" />Guided demo</b><span>It plays by itself and stops for your yes</span></button>
+        <button id="story-skip" type="button" onClick={explore}><b>Explore freely</b><span>No guide. Every control is yours</span></button>
+        <button id="story-tech" type="button" onClick={evaluate}><b>Technical evaluation</b><span>The clinic and what really ran, side by side</span></button></div>
+      <p className="tr-alt"><button id="story-guide" type="button" className="text" onClick={() => start(false)}>I’ll click, just show me where</button></p>
       <p className="quiet">Invented people and dates. Scheduling support only, never medical advice.</p>
     </div>
   </dialog>

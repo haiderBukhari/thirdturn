@@ -5,11 +5,11 @@ import { hhmm } from '@thirdturn/domain/fixture.ts'
 import { errorText } from '@thirdturn/domain/room.ts'
 import { Chip, Facts, Icon, Mark, ease } from '@thirdturn/ui/ui.tsx'
 import '@thirdturn/ui/styles.css'
-import { Replies } from './request.tsx'
+import { Replies, Reserved } from './request.tsx'
 
 type Site = 'mobility' | 'imaging' | 'language'
 interface Fact { windowId?: string; coverageId?: string; serviceDate: string; available: boolean; start: string; durationMin?: number; end?: string }
-interface DeskView { now: number; asked: Record<string, unknown>; reference: string; latest: number; notified?: boolean; answered?: boolean; available?: boolean; quote?: { arrive: string; pickup: string; expiresAt: string; revision: number }; windows?: Fact[]; coverage?: Fact[] }
+interface DeskView { now: number; asked: Record<string, unknown>; reference: string; latest: number; notified?: boolean; answered?: boolean; available?: boolean; quote?: { arrive: string; pickup: string; expiresAt: string; revision: number }; windows?: Fact[]; coverage?: Fact[]; reservation?: { id: string; status: string; items: string[] } }
 const site = document.documentElement.dataset.site as Site
 /** `plan` is the standing schedule, shown before any clinic asks. Day, time, what, and what follows. */
 const copy: Record<Site, { name: string; line: string; plan: [string, string, string, string][]; planName: string; owner: string }> = {
@@ -78,18 +78,21 @@ function Desk({ first }: { first: DeskView }) {
     setBusy(false)
   }
   if (ended) return <Frame><h1>This request has ended.</h1><p className="lead">The clinic closed it, or this session ran out. There is nothing more to do here.</p><p>If the clinic asks again, it will give you a new code.</p><p><a className="button ca-link" href="/">Go to the {me.name}</a></p></Frame>
+  const kept = d.reservation?.status === 'reserved' ? d.reservation : undefined
   const secs = d.quote ? Math.max(0, Math.ceil((Date.parse(d.quote.expiresAt) - now) / 1000)) : 0
   const told = d.notified === undefined ? '' : d.notified ? ' The clinic has been told to look.' : ' The clinic could not be told, but it can check for this reply.'
   return <Frame>
     {site === 'mobility' ? <>
-      <h1 ref={title} tabIndex={-1}>Can Route A arrive earlier?</h1>
+      <h1 ref={title} tabIndex={-1}>{kept ? 'This ride is reserved.' : 'Can Route A arrive earlier?'}</h1>
       <p className="ca-trip">A clinic needs one <b>accessible ride</b> from <b>Zone A</b> to <b>Stop C</b> on <b>Thursday, January 7</b>. It must arrive by 08:50.</p>
-      <Replies arrive={d.quote?.arrive} none={d.answered === true && d.available === false} secs={secs} busy={busy} told={told} reply={m => reply(m === null ? { unavailable: true } : { arrive: hhmm(m) })} />
+      {d.reservation?.status === 'cancelled' && <p className="flag"><b>You cancelled {d.reservation.id}.</b> The clinic knows. If you can offer 08:50 again, it can reserve it again.</p>}
+      {kept ? <Reserved id={kept.id} what={`Zone A to Stop C, arriving ${d.quote?.arrive ?? '08:50'} on January 7`} busy={busy} withdraw={() => reply({ unavailable: true })} /> : <Replies arrive={d.quote?.arrive} none={d.answered === true && d.available === false} secs={secs} busy={busy} told={told} reply={m => reply(m === null ? { unavailable: true } : { arrive: hhmm(m) })} />}
     </> : <>
       <h1 ref={title} tabIndex={-1}>{site === 'imaging' ? 'Is the scanner available?' : 'Is an interpreter available?'}</h1>
       <p className="lead">The clinic sees what you choose here. Change it only if it is wrong.</p>
-      {(d.windows ?? d.coverage ?? []).map(f => { const key = (f.windowId ?? f.coverageId)!; return <div key={key} className="ca-fact"><div><b>{thursday(f.serviceDate)}</b><p>{f.start}{f.end ? ` to ${f.end}, Urdu` : `, for ${f.durationMin} minutes`}</p></div>
-        <div className="ca-pick" role="group" aria-label={`Availability, ${thursday(f.serviceDate)}`}>{([[true, 'Available'], [false, 'Not available']] as const).map(([v, l]) => <button key={l} id={`${key}-${v ? 'on' : 'off'}`} className={f.available === v ? 'ca-on' : ''} aria-pressed={f.available === v} disabled={busy} onClick={() => { if (f.available !== v) void reply({ key, available: v }) }}>{f.available === v && <Icon name="check" />}{l}</button>)}</div></div> })}
+      {d.reservation?.status === 'cancelled' && <p className="flag"><b>You cancelled {d.reservation.id}.</b> The clinic knows and has to find another way.</p>}
+      {(d.windows ?? d.coverage ?? []).map(f => { const key = (f.windowId ?? f.coverageId)!; return <div key={key} className="ca-fact"><div><b>{thursday(f.serviceDate)}</b><p>{f.start}{f.end ? ` to ${f.end}, Urdu` : `, for ${f.durationMin} minutes`}{key === 'S8' && ', backup scanner, CAD 18'}</p>{kept?.items.includes(key) && <p className="ca-promised"><Icon name="check" size={14} />Reserved for the clinic, {kept.id}. “Not available” cancels it.</p>}</div>
+        <div className="ca-pick" role="group" aria-label={`Availability, ${thursday(f.serviceDate)}${key === 'S8' ? ', backup scanner' : ''}`}>{([[true, 'Available'], [false, 'Not available']] as const).map(([v, l]) => <button key={l} id={`${key}-${v ? 'on' : 'off'}`} className={f.available === v ? 'ca-on' : ''} aria-pressed={f.available === v} disabled={busy} onClick={() => { if (f.available !== v) void reply({ key, available: v }) }}>{f.available === v && <Icon name="check" />}{l}</button>)}</div></div> })}
       <p role="status">{d.latest ? `Saved. The clinic can read this now.${told}` : 'This is the standing schedule. Nothing has been changed.'}</p></>}
     {note && <p className="flag" role="alert">{note}</p>}
     <details><summary>More about this request</summary><Facts rows={[['Reference', d.reference], ...(site === 'mobility' ? [['Ride home', '12:30 from Stop C, as usual'], ['Highest fare', 'CAD 0']] as [string, string][] : []), ['Reply number', d.latest || 'None yet'], ['You never see', 'Names, health details or other bookings']]} /></details>

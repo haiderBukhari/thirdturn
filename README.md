@@ -4,11 +4,15 @@
 
 # ThirdTurn
 
+[![CI](https://github.com/haiderBukhari/thirdturn/actions/workflows/ci.yml/badge.svg)](https://github.com/haiderBukhari/thirdturn/actions/workflows/ci.yml)
+
 **One cancelled clinic visit can help several people. ThirdTurn finds the smallest change that makes it possible, asks permission, and moves people earlier only if each of them agrees.**
 
-**Try it: [thirdturn.vercel.app](https://thirdturn.vercel.app)**, or go straight to [the clinic desk](https://thirdturn.vercel.app/app). No account or key is needed, and all data is synthetic.
+**Try it: [thirdturn.vercel.app](https://thirdturn.vercel.app)**, go straight to [the clinic desk](https://thirdturn.vercel.app/app), or plan your own dates with [Open Slots](https://thirdturn.vercel.app/open-slots). No account or key is needed, and all data is synthetic.
 
 An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/), built on the official [agentic web runtime](https://github.com/cognizant-ai-labs/agentic-web). It is scheduling support with made-up people and dates, never medical advice.
+
+**Four independent websites. Four published networks. Five agents.**
 
 [The problem](#the-problem) · [See it work](#see-it-work) · [Architecture](#architecture) · [Agents](#the-agents) · [Safety](#safety-rules-kept-in-code) · [Run it](#run-it) · [Tests](#tests) · [Limits](#what-is-real-and-what-is-not)
 
@@ -38,6 +42,10 @@ The guided demo above plays by itself in the offline version, where the ride des
     <td width="50%" valign="top"><img src="submission/screenshots/5-receipt.png" alt="The receipt after staff confirm"><br><b>4. One receipt.</b> Confirming twice changes nothing the second time.</td>
   </tr>
   <tr>
+    <td width="50%" valign="top"><img src="submission/screenshots/9-ride-withdrawn.png" alt="The ride desk cancelled after the receipt. The dates stand and staff arrange the ride again"><br><b>5. When a promise breaks.</b> The ride desk cancels later. Staff and Mina are told, and no date moves by itself.</td>
+    <td width="50%" valign="top"><img src="submission/screenshots/10-what-really-ran.png" alt="Split view: the clinic above, and below it a list of real presses, calculations and web requests with their times"><br><b>6. What really ran.</b> Every press, calculation, web request and model call, with its real time and content.</td>
+  </tr>
+  <tr>
     <td width="50%" valign="top"><img src="submission/screenshots/7-same-day.png" alt="Same day: a free shuttle compared with a CAD 18 ride"><br><b>Same day.</b> A free shuttle that moves others, or a paid ride that moves nobody.</td>
     <td width="50%" valign="top"><img src="submission/screenshots/8-outage-drill.png" alt="Outage drill: a scanner fails across three clinics"><br><b>Outage drill.</b> A scanner fails, and six people need new dates.</td>
   </tr>
@@ -50,14 +58,16 @@ The guided demo above plays by itself in the offline version, where the ride des
 | **Homepage** (`/`) | Move the shuttle and watch four appointments follow. It uses the same scheduling code as the application |
 | **Openings** (`/app`) | The main story: problem, fix, permission, reply, answers, confirmation |
 | **People** | Who is booked, who could move, and who has answered |
+| **Agents** and **Split** view | A live list of what really ran, next to the clinic |
 | **Partners** | What each partner was asked, what left the clinic, and what came back |
 | **Activity** | Everything that happened and who allowed it, with search and export |
 | **Same day** and **Outage drill** | Two harder cases with their own rules |
-| **Agents** | Which agent may ask which, and its tools and limits |
+| **Agent explorer** | Which agent may ask which, and its tools and limits |
 | **Testing** | 22 checks that run again in your own browser |
 | **Reports** | Three ways to fill a date, played side by side |
 | **Patient page** (`/patient`) | One person, their own two dates, and two equal answers |
-| **Ride, scan and language desks** (`/desk`) | Separate websites where each partner answers |
+| **Ride, scan and language desks** (`/desk`) | Separate websites where each partner answers, and can take a promise back |
+| **Open Slots** (`/open-slots`) | The scheduling library alone, for any table of dates |
 
 ## Architecture
 
@@ -79,6 +89,16 @@ A partner's notice is only a hint that something changed. The clinic then reads 
 
 Any real change makes a new revision, and every earlier yes stops counting. People are asked again about the exact plan they would get.
 
+### When a partner takes it back
+
+An offer is not a reservation. When staff confirm, the clinic first asks each partner to reserve the exact version everybody agreed to. All of them say yes, or nothing is booked. If the clinic's own write then fails, the reservations are released.
+
+| What happens | What the clinic does |
+| --- | --- |
+| The ride is cancelled after the receipt | Tells staff and Mina. The dates and the receipt stand. Staff reserve a new reply, or record that they arranged it another way |
+| The scanner goes offline before confirming | Pauses the plan and shows who is affected. With permission it asks about a backup scanner, then compares the ways out by people, days and cost |
+| Staff pick a way out | It is a new revision, so everybody affected is asked again |
+
 ### Stored data
 
 ```mermaid
@@ -91,6 +111,7 @@ erDiagram
   ROOMS ||--o{ PATIENT_LINKS : "one person each"
   REQUESTS ||--o{ FACTS : "added, never edited"
   REQUESTS ||--o{ INVITES : "one-time code"
+  REQUESTS ||--o{ RESERVATIONS : "one active at a time"
   REQUESTS ||--o{ SESSIONS : "desk sign-in"
 ```
 
@@ -182,10 +203,13 @@ Results from December 24, 2026, on one computer:
 
 | What | Command | Result |
 | --- | --- | --- |
-| Scheduling rules and server, on real PostgreSQL | `npm test` | 87 of 87 pass |
-| Everything a person does, in real Chrome | `npm run test:browser` | 54 of 54 pass |
+| Scheduling rules and server, on real PostgreSQL | `npm test` | 100 of 100 pass |
+| Everything a person does, in real Chrome | `npm run test:browser` | 62 of 62 pass |
+| Open Slots on its own | `node --test` in its folder | 9 of 9 pass |
 | Types | `npm run typecheck` | No errors |
-| Official challenge checker, 4 sites and 3 partner links | `npm run conformance` | All pass, with a real model answer on every site. It warns that local addresses are not HTTPS |
+| Official challenge checker, 4 sites and 3 partner links | `npm run conformance` | All pass, with a real model answer on every site. It warns that local addresses are not HTTPS. The same check on the public sites is saved in [`reports/production`](reports/production) |
+
+[GitHub Actions](https://github.com/haiderBukhari/thirdturn/actions/workflows/ci.yml) runs all of this on every push without a key, so there the checker asks no model and says so.
 
 The browser tests use separate browser sessions for staff, the dispatcher and a patient. They cover keyboard-only use, phone sizes, light and dark, and automated accessibility rules. The challenge checker needs the sites running, and it spends a few model calls if a key is set.
 
@@ -197,7 +221,7 @@ Every result, and what real model runs got wrong, is in [STATUS.md](STATUS.md).
 | --- | --- |
 | Four separate websites that read each other's facts | The clinic, partners, people, dates and rides |
 | Scheduling worked out live, on every screen | Bookings. No hospital or ride company is connected |
-| A real AI model and real speech, when keys are set | Same day and Outage drill run in the browser only |
+| A real AI model and real speech, when keys are set | Same day and Outage drill: worked out in your browser on made-up data, with no partner site behind them |
 | Permission, answers and receipts stored in PostgreSQL | Sign-in. In the demo, one visitor plays every role |
 
 - **It is online, but new.** The official checker and the full three-browser story pass on the public addresses. No person outside the project has tried it yet.
@@ -216,9 +240,11 @@ services/                   The server for all four sites, and the AI and voice 
 sites/                      What each site publishes: agents, tools and links
 db/schema.sql               One schema and one role for each site
 ThirdTurn-Engineering-Kit/  The first solver, data contracts and evidence
-ThirdTurn-Open-Slots/       The standalone scheduling library
+ThirdTurn-Open-Slots/       The standalone scheduling library, used by the application
 vendor/agentic-web/         Official runtime and checker, unmodified
 e2e/                        Tests in real Chrome
+reports/production/         The official checker's output on the public sites
+.github/workflows/          The same checks on every push
 docs/                       Deployment guide and the pictures on this page
 submission/                 Notes for judges, video script and screenshots
 ```

@@ -5,6 +5,7 @@ import { partnerName, type Entry, type Partner, type Room } from '@thirdturn/dom
 import { Chip, Facts, Head, Icon, Panel, Section, Tick, type Tone } from '@thirdturn/ui/ui.tsx'
 import type { Go, Send } from '../App.tsx'
 import type { Live } from '../desk.ts'
+import { Bookings } from './Recovery.tsx'
 import { Pair } from './Pair.tsx'
 import './care.css'
 
@@ -21,7 +22,7 @@ const facts = (p: Partner, e: Entry) => {
 }
 /** What happened with one partner, read back from the room's own log. */
 function history(room: Room, p: Partner) {
-  const mine = room.log.filter(e => p === 'mobility' ? /^(Sent one ride request|Declined provider contact|Read offer|Read the reply|No earlier ride|Offer Q7 expired|Contacted Mobility|Declined contact with Mobility)/.test(e.what) : e.what.includes(partnerName[p]))
+  const mine = room.log.filter(e => p === 'mobility' ? /^(Sent one ride request|Declined provider contact|Read offer|Read the reply|Read Mobility|Mobility desk cancelled|Reserved Mobility|No earlier ride|Offer Q7 expired|Contacted Mobility|Declined contact with Mobility)/.test(e.what) : e.what.includes(partnerName[p]))
   const asked = mine.filter(e => /^(Sent|Contacted|Declined)/.test(e.what)).at(-1), refused = !!asked && asked.what.startsWith('Declined')
   const back = mine.filter(e => !/^(Sent|Contacted|Declined)/.test(e.what)).map(e => {
     const late = e.reason.match(/^(\d+) minutes? after/), offer = e.what.startsWith('Read offer'), gone = e.what.endsWith('expired'), none = e.what.includes('earlier ride')
@@ -62,7 +63,7 @@ export function Leaves({ room, id }: { room: Room; id: Partner }) {
 }
 export function CameBack({ room, id }: { room: Room; id: Partner }) {
   const { back } = history(room, id)
-  return <Section title="What came back" note={id === 'mobility' ? 'An offer is not a booking' : undefined}>{back.length ? <ul className="ca-back">{back.slice().reverse().map(({ e, what, detail, ok }) =>
+  return <Section title="What came back" note={id === 'mobility' ? 'An offer is not reserved until staff confirm' : undefined}>{back.length ? <ul className="ca-back">{back.slice().reverse().map(({ e, what, detail, ok }) =>
     <li key={e.n}><span>{time(e)}</span><Tick ok={ok} label={ok ? 'Helps' : 'Does not help'} /><p><b>{what}</b>{detail}</p></li>)}</ul> : <p className="empty">No reply yet.</p>}</Section>
 }
 /** Three real, separate sites. The clinic holds only what it was allowed to read, with the version it read. */
@@ -82,7 +83,8 @@ export function LivePartners({ room, now, send, go, live }: { room: Room; now: n
       <Panel note={allowed || done ? `${room.contacts} partner ${room.contacts === 1 ? 'contact' : 'contacts'} made` : ''} actions={allowed || done ? back
         : id === 'mobility' ? <>{back}<button id="review-ride" className="primary" onClick={() => { send({ type: 'review' }); go('openings') }}>Review the request</button></>
         : <><button id={`deny-${id}`} onClick={() => send({ type: 'askPartner', partner: id, allow: false })}>Don’t contact</button><button id={`allow-${id}`} className="primary" onClick={() => { send({ type: 'askPartner', partner: id, allow: true }); void live.check(id, 0, true) }}>Allow contact</button></>}>
-        {allowed ? <><h2>{asked ? 'The desk has replied' : `Now reply at ${name}`}</h2><p>{asked ? 'The reply can still change there. This page follows it.' : 'You allowed this contact. Open the desk’s own site and answer there.'}</p><Pair key={id} partner={id} room={room} live={live} now={now} /></>
+        {done && room.bookings?.length ? <><h2>What partners hold for the clinic</h2><Bookings room={room} /><p>{room.bookings.some(b => b.state === 'lost') ? 'Something was cancelled. Staff decide what to do on the opening.' : 'Each desk can still cancel on its own site. The clinic is told at once.'}</p>{room.bookings.some(b => b.partner === id) && <Pair key={id} partner={id} room={room} live={live} now={now} />}</>
+          : allowed ? <><h2>{asked ? 'The desk has replied' : `Now reply at ${name}`}</h2><p>{asked ? 'The reply can still change there. This page follows it.' : 'You allowed this contact. Open the desk’s own site and answer there.'}</p><Pair key={id} partner={id} room={room} live={live} now={now} /></>
           : done ? <><h2>This opening is confirmed</h2><p>No more partners are contacted for it. Reset the demo to start again.</p></>
           : <><h2>{refused ? 'Nothing was sent' : `Contact ${name}?`}</h2><p>{refused ? 'You said no, so this desk never saw a question. You can still change that.' : id === 'mobility' ? 'You review the ride request on the opening, next to the schedule it affects. Nothing is sent before you allow it.' : 'This sends one question to its website. Your yes covers the reply too.'}</p>
             <Facts rows={[['Asks', about[id].asks], ['Goes to', new URL(site.origin).host], ['Sends', id === 'mobility' ? 'Route, day, times and a reference' : 'A reference and the word “availability”']]} />

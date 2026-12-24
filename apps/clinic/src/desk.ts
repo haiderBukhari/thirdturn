@@ -6,6 +6,9 @@ import type { Topic } from '@thirdturn/domain/schedule.ts'
 import type { PatientCase } from '@thirdturn/domain/patient.ts'
 import { act, errorText, isFresh, newRoom, type Action, type Partner, type Room } from '@thirdturn/domain/room.ts'
 import { namesAPatient, tools } from '@thirdturn/domain/tools.ts'
+import { offerFor, sourcesOf } from './ask.ts'
+import type { Ev } from './views/Runtime.tsx'
+import { clearTrace, clockOffset, pressed as staffPressed, record, request, setClock } from './trace.ts'
 
 export const LIVE = import.meta.env.MODE === 'live'
 export type Tell = (text: string, bad?: boolean) => void
@@ -30,12 +33,14 @@ export function useLocal(saved: Saved | undefined, tell: Tell): Desk {
   // The ref makes a double click see the first click's result, not a stale render.
   const send = useCallback((...actions: Action[]) => {
     try {
+      actions.forEach(staffPressed)
       const t = clock()
       live.current = actions.reduce((r, a) => act(r, a, t), live.current)
       tell(''); setNow(t); setRoom(live.current)
     } catch (e) { tell(message(e), true) }
   }, [])
-  const reset = (then: Action[] = []) => { origin.current = Date.now(); live.current = newRoom(); send(...then); setRoom(live.current) }
+  setClock(CLOCK_START - origin.current)
+  const reset = (then: Action[] = []) => { origin.current = Date.now(); setClock(CLOCK_START - origin.current); clearTrace(); live.current = newRoom(); send(...then); setRoom(live.current) }
   useEffect(() => {
     const id = setInterval(() => {
       const t = clock(), next = act(live.current, { type: 'tick' }, t)
@@ -61,12 +66,13 @@ export async function api(method: string, path: string, body?: unknown, bearer?:
 }
 async function ask(method: string, path: string, body?: unknown, bearer?: string): Promise<Record<string, unknown>> {
   let r: Response
+  const t = performance.now(), done = (out: Record<string, unknown> | null, error?: string) => request(method, path, body, performance.now() - t, out, error)
   try { r = await fetch(path, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) }, body: body ? JSON.stringify(body) : undefined }) }
-  catch { throw new Error('OFFLINE') }
+  catch { done(null, 'no reply'); throw new Error('OFFLINE') }
   const out = await r.json().catch(() => ({})) as Record<string, unknown>
   // An error without our own code came from the host in between, so the reply was lost and the server's record decides.
-  if (!r.ok) throw new Error(String(out.error ?? 'OFFLINE'))
-  return out
+  if (!r.ok) { done(out, String(out.error ?? r.status)); throw new Error(String(out.error ?? 'OFFLINE')) }
+  done(out); return out
 }
 interface View { generation: number; now: number; room: Room; phone: boolean; partners: Record<Partner, PartnerSite>; answered?: boolean }
 
@@ -83,8 +89,10 @@ const bridgeTo = (p: PartnerSite, brand: string) => {
 }
 /** Runs the partner's own published read, on the partner's origin, through the official action bridge. No model is involved. */
 async function readBridge(p: PartnerSite, brand: string, reference: string): Promise<Record<string, unknown>> {
-  try { return await (await bridgeTo(p, brand)).request('execute', { name: p.tool, args: { reference }, requestId: crypto.randomUUID(), slyData: {} }) }
-  catch { void bridges.get(p.origin)?.then(b => b.dispose(), () => {}); bridges.delete(p.origin); throw new Error('UNREACHABLE') }
+  const t = performance.now(), note = (ok: boolean, output?: unknown) => record({ kind: 'request', who: 'Clinic page', title: 'Ran the partner’s own read tool on its site', ms: performance.now() - t, ok, input: { tool: p.tool, reference }, output, at: Date.now() + clockOffset(),
+    facts: [['Tool', p.tool], ['Ran at', new URL(p.origin).host], ['Through', 'The official Agentic Web action bridge'], ['Permission', 'Staff allowed this partner first'], ['Used for', 'A hint only. The clinic’s server reads the source itself before it uses anything']] })
+  try { const out = await (await bridgeTo(p, brand)).request('execute', { name: p.tool, args: { reference }, requestId: crypto.randomUUID(), slyData: {} }); note(true, out); return out }
+  catch { note(false); void bridges.get(p.origin)?.then(b => b.dispose(), () => {}); bridges.delete(p.origin); throw new Error('UNREACHABLE') }
 }
 
 export function useLive(tell: Tell): Desk | null {
@@ -95,7 +103,7 @@ export function useLive(tell: Tell): Desk | null {
     const next = v as unknown as View, was = at.current
     // Replies can cross. An older one never replaces a newer one.
     if (was && (next.generation < was.generation || (next.generation === was.generation && next.room.log.length < was.room.log.length))) return
-    skew.current = next.now - Date.now(); at.current = next; setView(next); setNow(clock())
+    skew.current = next.now - Date.now(); setClock(skew.current); at.current = next; setView(next); setNow(clock())
   }
   const refresh = () => api('GET', '/api/room').then(take)
   const failed = async (e: unknown) => { tell(message(e), true); if (['CONFLICT', 'OLD_ROOM', 'OFFLINE', 'EXPIRED', 'ROOM_DONE'].includes((e as Error).message)) await refresh().catch(() => {}) }
@@ -107,9 +115,9 @@ export function useLive(tell: Tell): Desk | null {
     // A double click is one decision. The second half is dropped, not sent and refused.
     const key = JSON.stringify(actions), again = key === last.current.key && Date.now() - last.current.at < 500
     if (again) return
-    last.current = { key, at: Date.now() }
+    last.current = { key, at: Date.now() }; actions.forEach(staffPressed)
     void run(async () => { try { tell(''); for (const a of actions) await post(a) } catch (e) { await failed(e) } }) }, [])
-  const reset = useCallback((then: Action[] = []) => { void run(async () => { try { take(await api('POST', '/api/reset', {})); for (const a of then) await post(a) } catch (e) { await failed(e) } }) }, [])
+  const reset = useCallback((then: Action[] = []) => { void run(async () => { try { clearTrace(); take(await api('POST', '/api/reset', {})); for (const a of then) await post(a) } catch (e) { await failed(e) } }) }, [])
   const check = useCallback((p: Partner, _hint = 0, quiet = false) => run(async () => {
     const v = at.current!
     setReading(p)
@@ -166,6 +174,8 @@ export function useLive(tell: Tell): Desk | null {
         await refresh() // The model always gets the server's current record, not what was last drawn.
         return tools.find(t => t.name === name && ['clinic_desk', 'plan_reader'].includes(t.agent))!.run(at.current!.room, clock())
       },
+      offer: () => offerFor(at.current!.room, clock()),
+      sources: (events: Ev[]) => sourcesOf(events, at.current!.room, at.current!.partners),
       /** Stops a request that names a patient before the card is shown. */
       blocks: (info: { requestText?: string }) => {
         if (typeof info.requestText === 'string' && !namesAPatient(info.requestText)) return false
@@ -183,6 +193,7 @@ export function useLive(tell: Tell): Desk | null {
       })
     }
   }, [!view])
+  useEffect(() => { if (view) dispatchEvent(new Event('thirdturn:room')) }, [view?.room.rev, view?.room.log.length])
 
   return view ? { room: view.room, now, send, reset, origin: 0, live: { ...extra, partners: view.partners, phone: view.phone, generation: view.generation, connected, reading } } : null
 }

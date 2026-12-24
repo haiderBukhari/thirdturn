@@ -19,7 +19,7 @@ const publicFiles = (site: Site) => new Set(['/agent-manifest.json', '/links.jso
 
 async function file(site: Site, path: string, req: IncomingMessage, res: ServerResponse) {
   const root = join(dist, site)
-  const name = path === '/' || path === '/join' || path === '/patient' || path === '/app' || path === '/desk' ? '/index.html' : path
+  const name = path === '/' || path === '/join' || path === '/patient' || path === '/app' || path === '/open-slots' || path === '/desk' ? '/index.html' : path
   let real: string, body: Buffer
   try {
     real = await realpath(join(root, name))
@@ -67,7 +67,7 @@ export async function prepare(config: PoolConfig = connection(), log = process.e
         const out = await hit[2]({ req, res, url, raw, bytes, ip, body: parse(raw) }, ...hit[1].exec(path)!.slice(1))
         if (out !== undefined) send(res, 200, out)
       } catch (e) {
-        if (e instanceof HttpError) return send(res, e.status, { error: e.message })
+        if (e instanceof HttpError) return send(res, e.status, { error: e.message, ...(e.hops?.length ? { calls: e.hops } : {}) })
         console.error(site, req.method, path, e instanceof Error ? e.message : e)
         send(res, 500, { error: 'SERVER' })
       } finally {

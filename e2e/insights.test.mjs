@@ -38,7 +38,7 @@ const pretend = () => {
 describe('insight screens', { concurrency: 4 }, () => {
 test('agents: the network follows staff permission and a tool answers in words', async () => {
   const p = await page('agents')
-  assert.match(await main(p), /No agent has worked yet/)
+  assert.match(await main(p), /The AI has not been asked anything yet/)
   await click(p, 'agent-mobility'); await p.locator('.panel h2', { hasText: 'Mobility desk agent' }).waitFor(); assert.match(await p.locator('.panel').innerText(), /Book, change or cancel a ride[\s\S]*Not allowed yet/)
   await click(p, 'run-tool'); await p.locator('.in-say', { hasText: 'Not allowed. Staff have not said yes' }).waitFor()
   await click(p, 'tool-find_shift', 'run-tool'); await p.locator('.in-say', { hasText: '10 minutes earlier, at 08:50' }).waitFor()

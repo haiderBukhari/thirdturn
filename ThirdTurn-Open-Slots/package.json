@@ -1,0 +1,19 @@
+{
+  "name": "thirdturn-open-slots",
+  "version": "1.0.0",
+  "description": "One cancellation. Find the chain of earlier dates that helps the most people. No dependencies, no network, no names.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": { "types": "./open-slots.d.mts", "default": "./open-slots.mjs" },
+    "./csv": { "types": "./csv.d.mts", "default": "./csv.mjs" }
+  },
+  "types": "./open-slots.d.mts",
+  "files": ["open-slots.mjs", "open-slots.d.mts", "csv.mjs", "csv.d.mts", "examples.mjs", "API.md", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "keywords": ["scheduling", "waitlist", "cancellation", "appointments", "calendar"],
+  "homepage": "https://thirdturn.vercel.app/open-slots",
+  "repository": { "type": "git", "url": "git+https://github.com/haiderBukhari/thirdturn.git", "directory": "ThirdTurn-Open-Slots" },
+  "scripts": { "test": "node --test", "examples": "node examples.mjs", "bench": "node bench.mjs" }
+}

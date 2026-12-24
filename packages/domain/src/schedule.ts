@@ -4,7 +4,7 @@ import { CUTOFF, DAY_OFFSETS, hhmm, type Facts } from './fixture.ts'
 /** A patient's correction. That one date leaves the plan at once. Only travel and support can be put right by staff. */
 export type Topic = 'date' | 'travel' | 'support'
 export interface Hold { who: Person; to: number; what: Topic }
-export interface Inputs { arrive: number; fresh: boolean; declines: Person[]; facts: Facts; holds?: Hold[] }
+export interface Inputs { arrive: number; fresh: boolean; declines: Person[]; facts: Facts; holds?: Hold[]; /** The scan is on the second scanner. */ backup?: boolean }
 export interface Plan extends Solution { gains: { person: Person; from: number; to: number; days: number }[] }
 
 const edgeInput = ({ arrive, fresh, declines, facts }: Inputs): EdgeInput => ({
@@ -49,12 +49,12 @@ export function smallestChange(i: Inputs, from = 540) {
 }
 
 export interface Check { id: string; label: string; detail: string; ok: boolean }
-export function checks({ arrive, fresh, facts }: Inputs, source: 'usual' | 'offer' | 'whatif'): Check[] {
+export function checks({ arrive, fresh, facts, backup }: Inputs, source: 'usual' | 'offer' | 'whatif'): Check[] {
   const late = arrive - CUTOFF
   const ready = facts.finish + 15
   return [
     { id: 'clear', label: 'Staff clearance', ok: facts.clearance, detail: facts.clearance ? 'Mina is cleared for this date' : 'Clearance removed by staff' },
-    { id: 'scan', label: 'Scan at 09:00', ok: facts.scanner7, detail: facts.scanner7 ? 'Scanner free, 20 minutes' : 'Scanner offline on January 7' },
+    { id: 'scan', label: 'Scan at 09:00', ok: facts.scanner7, detail: facts.scanner7 ? backup ? 'Backup scanner, same time' : 'Scanner free, 20 minutes' : 'Scanner offline on January 7' },
     { id: 'ride', label: 'Arrival by 08:50', ok: late <= 0 && fresh,
       detail: !fresh ? 'The offer has expired' : late > 0
         ? `${source === 'usual' ? 'Usual shuttle' : source === 'offer' ? 'Offered ride' : 'What-if ride'} arrives ${hhmm(arrive)}, ${late} min late`

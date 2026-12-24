@@ -4,8 +4,9 @@ import { days, names, type Person } from '@thirdturn/domain/kit.ts'
 import { CLOCK_START, CUTOFF, FACTS, USUAL_ARRIVAL, hhmm, rideRequest } from '@thirdturn/domain/fixture.ts'
 import { plan as planOf, planFrom, smallestChange } from '@thirdturn/domain/schedule.ts'
 import { Icon, Mark, day, list, word } from '@thirdturn/ui/ui.tsx'
-import { LIVE } from '../desk.ts'
+import { LIVE, type Live } from '../desk.ts'
 import { Board, Totals } from '../views/Board.tsx'
+import { AgentMap } from './AgentMap.tsx'
 import { Network, useSize, useSmall } from './Network.tsx'
 import { Countdown, PlayButton, useAuto } from './auto.tsx'
 import './home.css'
@@ -16,7 +17,8 @@ const people = (n: number) => `${word(n)} ${n === 1 ? 'person' : 'people'}`
 const least = smallestChange({ arrive: USUAL_ARRIVAL, fresh: true, declines: [], facts: FACTS })!
 const jump = (id: string) => (e: MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
 
-export function Home({ launch }: { launch: () => void }) {
+const REPO = 'https://github.com/haiderBukhari/thirdturn', openSlots = LIVE ? '/open-slots' : `${REPO}/tree/main/ThirdTurn-Open-Slots`
+export function Home({ launch, live }: { launch: () => void; live: Live | null }) {
   const [arrive, setArrive] = useState(USUAL_ARRIVAL), still = useReducedMotion(), moving = useRef<{ stop: () => void } | null>(null)
   const plan = useMemo(() => at(arrive), [arrive]), late = arrive - CUTOFF
   const hero = useRef<HTMLElement>(null), auto = useAuto(hero, () => slide(arrive > CUTOFF ? least.arrive : USUAL_ARRIVAL), 5200, 2600)
@@ -34,18 +36,18 @@ export function Home({ launch }: { launch: () => void }) {
     <div className="hero">
       <header>
         <a className="name" href="#top" onClick={jump('top')}><Mark />ThirdTurn</a>
-        <nav aria-label="Main"><a href="#waiting" onClick={jump('waiting')}>The problem</a><a href="#permission" onClick={jump('permission')}>Permission</a><a href="#proof" onClick={jump('proof')}>Proof</a>
+        <nav aria-label="Main"><a href="#waiting" onClick={jump('waiting')}>The problem</a><a href="#permission" onClick={jump('permission')}>Permission</a><a href="#agents" onClick={jump('agents')}>Agents</a><a href="#proof" onClick={jump('proof')}>Proof</a>
           {LIVE && <button id="ask" type="button" aria-expanded="false" aria-controls="assistant" onClick={() => dispatchEvent(new Event('thirdturn:ask'))}>Ask<span className="can-call-only"> or call</span> the agent</button>}</nav>
         {launchLink('launch-top', 'Launch demo')}
       </header>
       <main id="top" ref={hero}>
         <div className="lead">
           <h1>What could ten minutes change?</h1>
-          <div><p>One cancellation. Four patients. Twenty-eight days of waiting eliminated.</p>{launchLink('launch')}</div>
+          <div><p>One cancellation. Four patients. Twenty-eight days of waiting eliminated.</p><p className="how">ThirdTurn connects independent clinic, ride, imaging and interpretation websites to find earlier dates everyone can actually attend.</p><span className="start">{launchLink('launch')}<a id="explore-agents" className="second" href="#agents" onClick={jump('agents')}>Explore the agents</a></span></div>
         </div>
         <Network arrive={arrive} plan={plan} set={set} />
         <div className="outcome">
-          <p>{result}</p><p className="sr" role="status">{heard}</p>
+          <p>{result}</p><dl className="gauge">{([['Shuttle arrives', hhmm(arrive), late > 0], ['Check-in closes', '08:50', false], ['January 7', plan.earlier ? 'Feasible' : 'Blocked', !plan.earlier], ['People helped', `${plan.earlier} of 4`, false], ['Days gained', String(plan.waitDays), false]] as [string, string, boolean][]).map(([k, v, bad]) => <div key={k} className={bad ? 'bad' : ''}><dt>{k}</dt><dd>{v}</dd></div>)}</dl><p className="sr" role="status">{heard}</p>
           <div className="swap" role="group" aria-label="When the shuttle arrives">{([['usual', USUAL_ARRIVAL, 'As it is today'], ['ten', least.arrive, 'Ten minutes earlier']] as const).map(([id, m, note]) => <button key={id} id={id} type="button" aria-pressed={arrive === m} onClick={() => { auto.stop(); slide(m) }}><b>{hhmm(m)}</b>{note}{arrive === m && <Countdown auto={auto} />}</button>)}
             <PlayButton id="hero-play" auto={auto} what="the shuttle demonstration" /></div>
           <small>Illustrative scenario with made-up people. The dates are calculated on this page by ThirdTurn’s own scheduling code.</small>
@@ -55,11 +57,13 @@ export function Home({ launch }: { launch: () => void }) {
     <Waiting />
     <Refusal />
     <Permission />
+    <AgentMap live={live} />
     <Proof />
     <section className="scope" id="scope"><h2>What is real today, and what is not</h2>
       <div><h3>Built and tested</h3><ul>
-        <li><b>Four sites, four agents.</b> The clinic, a ride desk, imaging and interpretation each keep their own record and publish their own agent.{!LIVE && ' This copy is one page, so it plays the partners itself.'}</li>
+        <li><b>Four websites, four networks, five agents.</b> The clinic, a ride desk, imaging and interpretation each keep their own record and publish their own network.{!LIVE && ' This copy is one page, so it plays the partners itself.'}</li>
         <li><b>The open web standard for agents.</b> Every site runs the official Agentic Web runtime, unchanged.</li>
+        <li><b>Reserved, not just offered.</b> Partners reserve before the clinic books. If one cancels later, staff and the patient are told, and no date moves by itself.</li>
         <li><b>One change, one receipt.</b> Confirming twice writes once. If a reply is lost, staff look up the receipt and never send it again.</li></ul></div>
       <div><h3>Not yet, and not claimed</h3><ul>
         <li><b>No real clinic.</b> No hospital, patient or transport company is connected. Every name, date and fare is invented.</li>
@@ -68,7 +72,7 @@ export function Home({ launch }: { launch: () => void }) {
     </section>
     <section className="close"><h2>Now run the clinic desk</h2>
       <p>Find the smallest change, ask the dispatcher, answer as a patient, then confirm. You play every part.</p>{launchLink('launch-end')}
-      <footer><span><Mark />ThirdTurn</span><p>Scheduling support, not medical advice. All data is synthetic.</p></footer></section>
+      <footer><span><Mark />ThirdTurn</span><nav aria-label="Project">{([['GitHub', REPO], ['Open Slots', openSlots], ['Documentation', `${REPO}#readme`], ['Public manifest', LIVE ? '/agent-manifest.json' : `${REPO}/tree/main/sites`], ['Test results', `${REPO}/tree/main/reports/production`]] as const).map(([t, to]) => <a key={t} href={to} {...(to.startsWith('http') ? { target: '_blank', rel: 'noopener' } : {})}>{t}</a>)}</nav><p>Scheduling support, not medical advice. All data is synthetic.</p></footer></section>
   </div></MotionConfig>
 }
 

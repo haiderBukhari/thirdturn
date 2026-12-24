@@ -1,0 +1,13 @@
+/* Ways out of a scanner failure, what partners hold, and the confirmed result. */
+.rc-waits{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px;line-height:20px;color:var(--ink)}.rc-waits b{flex:0 0 100%;font-size:13px;font-weight:500;color:var(--quiet)}.rc-waits i{margin-right:8px;font-style:normal;color:var(--quiet)}
+.rc-options{display:flex;flex-direction:column;gap:8px}
+.rc-options button{display:grid;grid-template-columns:minmax(0,1fr) auto;justify-content:initial;align-items:baseline;gap:2px 12px;min-height:62px;padding:10px 14px;border-radius:12px;text-align:left;font-weight:400}
+.rc-options b{font-size:15px;line-height:21px}.rc-options em{font-size:13px;font-style:normal;color:var(--soft)}.rc-options span{grid-column:1/-1;font-size:13px;line-height:18px;color:var(--soft)}
+.rc-options button[aria-checked=true]{border-color:var(--accent);background:var(--wash);box-shadow:inset 0 0 0 1px var(--accent)}.rc-options button[aria-checked=true] em{color:var(--accent);font-weight:600}
+.rc-held li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0}.rc-held li+li{border-top:1px solid var(--line)}.rc-held b{display:block;font-weight:500;color:var(--ink)}.rc-held p span{font-size:13px;color:var(--soft)}.rc-held .chip{flex:none}
+.rc-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.rc-table th,.rc-table td{padding:12px 8px;text-align:left;font-weight:400;border-top:1px solid var(--line)}.rc-table thead th{padding-top:0;border:0;font-size:13px;color:var(--quiet)}
+.rc-table tbody th{font-weight:600;color:var(--ink)}.rc-table tbody td{font-size:16px;color:var(--soft)}.rc-table td b{color:var(--accent)}.rc-table .same td:last-child{color:var(--ok);font-weight:500}.rc-table th:last-child,.rc-table td:last-child{text-align:right}
+@media(max-width:560px){.rc-table th,.rc-table td{padding-inline:4px}.rc-table tbody td{font-size:14px}}
+/* Possible dates before anybody has agreed to anything. */
+.slot .maybe{background:color-mix(in srgb,var(--accent) 9%,transparent);border:1.5px dashed var(--accent);color:var(--accent);justify-content:space-between}
+@container(max-width:680px){.slot .maybe{justify-content:center}.slot .maybe .long{display:none}.slot .maybe .short{display:inline}}

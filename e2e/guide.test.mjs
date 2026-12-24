@@ -23,7 +23,7 @@ test('plays the whole story by itself, once', { timeout: 60_000 }, async () => {
 for (const [name, size] of [['desktop', { width: 1280, height: 800 }], ['phone', { width: 390, height: 844 }]]) test(`"Click here" is always on the next control, ${name}`, { timeout: 60_000 }, async () => {
   const p = await person(sys.browser, errors, size); await p.goto(file); await click(p, 'launch'); await p.locator('.tr-story[open]').waitFor(); await click(p, 'story-guide')
   for (const id of ['find', 'review', 'allow', 'offer-531', 'offer-530', 'open-Bilal', 'decline', 'next-desk', 'ask-next', 'accept', 'next-person', 'accept', 'next-person', 'accept', 'next-desk', 'confirm', 'again']) { await points(p, id); await click(p, id) }
-  assert.match(await says(p), /^Done\. Three people/); await click(p, 'try-sameday', 'guide-back'); await heading(p, 'Three visits moved earlier')
+  assert.match(await says(p), /^Done\. Three people/); await click(p, 'try-sameday', 'guide-back'); await heading(p, 'Three people. Twenty-eight fewer days')
   await click(p, 'guide-close'); assert.equal(await p.locator('.tr-dock').count(), 0); await p.reload(); assert.equal(await p.locator('.tr-dock').count(), 0, 'it stays hidden')
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
 })

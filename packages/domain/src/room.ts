@@ -1,11 +1,13 @@
 // One synthetic room. Pure functions: act(room, action, now) returns the next room or throws a RoomError.
 // Extends engine/rehearsal.mjs with consent, provider-owned offers, service facts and lost replies.
 import { days, names, type Person } from './kit.ts'
-import { CLOCK_START, CUTOFF, FACTS, USUAL_ARRIVAL, dateLabel, hhmm, makeQuote, people, toMin, type Facts, type RideQuote } from './fixture.ts'
-import { plan, smallestChange, type Hold, type Inputs, type Plan, type Topic } from './schedule.ts'
+import { BACKUP_FEE_CENTS, CLOCK_START, CUTOFF, FACTS, USUAL_ARRIVAL, cad, dateLabel, hhmm, makeQuote, people, toMin, type Facts, type RideQuote } from './fixture.ts'
+import { plan, smallestChange, sweep, type Hold, type Inputs, type Plan, type Topic } from './schedule.ts'
 
 export interface Entry { n: number; at: number; source: string; what: string; consent: string; rev: number; reason: string; result: string; bad?: boolean }
-export interface Receipt { id: string; rev: number; at: number; slots: number[]; open: number; gains: Plan['gains']; status: 'SIMULATED_CLINIC_CHANGE' }
+export interface Receipt { id: string; rev: number; at: number; slots: number[]; open: number; gains: Plan['gains']; status: 'SIMULATED_CLINIC_CHANGE'; /** What each partner had reserved at that moment. History, like the rest of the receipt. */ reserved?: { partner: Partner; id: string; rev: number }[] }
+/** What the clinic holds with a partner now. The receipt says what was agreed; this says whether it still stands. */
+export interface Booking { partner: Partner; id: string; rev: number; state: 'reserved' | 'lost' | 'handled'; what: string; /** A newer reply that would fit, but is not reserved. */ again?: number }
 export type Partner = 'mobility' | 'imaging' | 'language'
 export const partnerName: Record<Partner, string> = { mobility: 'Mobility desk', imaging: 'Imaging', language: 'Interpretation' }
 export interface Room {
@@ -33,6 +35,9 @@ export interface Room {
   unknown: string | null
   receipt: Receipt | null
   writes: number
+  /** Rooms saved before reservations existed have neither of these. */
+  bookings?: Booking[]
+  backup?: { state: 'offered' | 'none' | 'used'; feeCents: number }
   log: Entry[]
 }
 export type Action =
@@ -41,13 +46,17 @@ export type Action =
   | { type: 'accept' | 'decline'; who: Person; rev: number }
   | { type: 'correct'; who: Person; what: Topic; rev: number } | { type: 'settle'; who: Person; to: number }
   /** Live only. A quote the clinic server verified at its source. Older revisions are ignored. */
-  | { type: 'quote'; revision: number; quote: RideQuote | null }
+  | { type: 'quote'; revision: number; quote: RideQuote | null; /** The partner's record still shows our reservation. */ held?: boolean }
   | { type: 'askPartner'; partner: Partner; allow: boolean; by?: 'assistant' }
-  | { type: 'partnerFacts'; partner: Partner; revision: number; patch: Partial<Facts> }
+  | { type: 'partnerFacts'; partner: Partner; revision: number; patch: Partial<Facts>; held?: boolean; /** The usual scanner itself, whatever the second one does. */ own?: boolean; spare?: boolean }
+  /** One more question to imaging. `free` is its answer, read at the source. */
+  | { type: 'askBackup'; allow: boolean; free?: boolean } | { type: 'useBackup' }
+  /** After a receipt: reserve a partner's newer reply, or record that staff arranged it another way. */
+  | { type: 'rebook'; partner: Partner; id?: string } | { type: 'handled'; partner: Partner }
   | { type: 'facts'; patch: Partial<Facts> } | { type: 'refusal'; who: Person; on: boolean }
   | { type: 'whatIf'; arrive: number | null; fresh?: boolean }
   | { type: 'expire' } | { type: 'tick' } | { type: 'loseReply'; on: boolean }
-  | { type: 'confirm'; id: string; rev: number; staff: boolean } | { type: 'lookup' }
+  | { type: 'confirm'; id: string; rev: number; staff: boolean; bookings?: { partner: Partner; id: string }[] } | { type: 'lookup' }
 export class RoomError extends Error {}
 
 export const newRoom = (now = CLOCK_START, live = false, scenario = 'DEMO_A7'): Room => ({
@@ -60,7 +69,7 @@ export const newRoom = (now = CLOCK_START, live = false, scenario = 'DEMO_A7'): 
 /** Once committed, the offer is judged at the moment of the commit. A later expiry cannot undo it. */
 export const isFresh = (r: Room, now: number) => !!r.seen && (r.receipt?.at ?? now) < Date.parse(r.seen.expiresAt)
 export function inputs(r: Room, now: number): Inputs & { source: 'usual' | 'offer' | 'whatif' } {
-  const base = { declines: r.declines, facts: r.facts, holds: r.holds }
+  const base = { declines: r.declines, facts: r.facts, holds: r.holds, backup: r.backup?.state === 'used' }
   if (r.whatIf) return { ...base, arrive: r.whatIf.arrive, fresh: r.whatIf.fresh, source: 'whatif' }
   if (r.seen) return { ...base, arrive: toMin(r.seen.arrive), fresh: isFresh(r, now), source: 'offer' }
   return { ...base, arrive: USUAL_ARRIVAL, fresh: true, source: 'usual' }
@@ -70,9 +79,9 @@ export const currentPlan = (r: Room, now: number) => plan(inputs(r, now))
 export const votable = (r: Room, now: number) => !r.receipt && !r.unknown && !r.whatIf && isFresh(r, now) && currentPlan(r, now).earlier > 0
 export const allAgreed = (r: Room, now: number) => votable(r, now) && currentPlan(r, now).route.every(h => r.votes.includes(h.person))
 
-export type Phase = 'blocked' | 'found' | 'consent' | 'denied' | 'waiting' | 'unavailable' | 'short' | 'expired' | 'voting' | 'ready' | 'whatif' | 'unknown' | 'done'
+export type Phase = 'blocked' | 'found' | 'consent' | 'denied' | 'waiting' | 'unavailable' | 'short' | 'expired' | 'voting' | 'ready' | 'whatif' | 'unknown' | 'done' | 'disrupted'
 export function phase(r: Room, now: number): Phase {
-  if (r.receipt && !r.unknown) return 'done'
+  if (r.receipt && !r.unknown) return r.bookings?.some(b => b.state === 'lost') ? 'disrupted' : 'done'
   if (r.unknown) return 'unknown'
   if (r.step === 'consent') return 'consent'
   if (r.whatIf) return 'whatif'
@@ -85,6 +94,31 @@ export function phase(r: Room, now: number): Phase {
     return allAgreed(r, now) ? 'ready' : 'voting'
   }
   return r.step
+}
+
+/** Everything the current plan needs from partners who were asked: what to reserve, at which version. */
+export function needed(r: Room, now: number): { partner: Partner; rev: number; items: string[]; what: string }[] {
+  const jo = currentPlan(r, now).gains.find(g => g.person === 'Jo')?.to, out = [{ partner: 'mobility' as Partner, rev: r.provider.rev, items: ['Q7'], what: `Ride arriving ${r.seen?.arrive ?? ''}, home at ${r.seen?.pickup ?? ''}` }], used = r.backup?.state === 'used'
+  if (r.asked.imaging) out.push({ partner: 'imaging', rev: r.asked.imaging, items: [used ? 'S8' : 'S7'], what: used ? `Backup scanner, January 7 at 09:00, ${cad(r.backup!.feeCents)}` : 'Scanner, January 7 at 09:00' })
+  if (r.asked.language && (jo === 1 || jo === 2)) out.push({ partner: 'language', rev: r.asked.language, items: [jo === 1 ? 'I14' : 'I21'], what: `Interpreter, ${dateLabel(days[jo])}` })
+  return out
+}
+/** Who depends on a partner's reservation. */
+export const affected = (p: Partner): Person => p === 'language' ? 'Jo' : 'Mina'
+export interface Option { id: 'backup' | 'ride' | 'keep'; people: number; days: number; feeCents: number }
+/** The scanner failed before anything was booked. Every way out, worked out by the same solver as the plan. */
+export function recovery(r: Room, now: number): Option[] | null {
+  if (r.receipt || r.whatIf || r.facts.scanner7) return null
+  const i = inputs(r, now), other = plan({ ...i, facts: { ...i.facts, scanner7: true } }), ride = sweep({ ...i, fresh: true }).reduce((n, x) => Math.max(n, x.people), 0)
+  return [{ id: 'backup', people: other.earlier, days: other.waitDays, feeCents: BACKUP_FEE_CENTS }, { id: 'ride', people: ride, days: 0, feeCents: 0 }, { id: 'keep', people: 0, days: 0, feeCents: 0 }]
+}
+/** A partner's reply after the receipt. The booked dates never move by themselves; staff are told that something they rely on is gone. */
+function afterwards(r: Room, now: number, partner: Partner, revision: number, held: boolean, fits: boolean, reply: string): Room {
+  const n = { ...r, asked: { ...r.asked, [partner]: revision }, provider: partner === 'mobility' ? { ...r.provider, rev: revision } : r.provider }, b = r.bookings?.find(x => x.partner === partner)
+  if (!b || b.state === 'handled' || (held && b.state === 'reserved')) return n
+  const next: Booking = { ...b, state: 'lost', again: fits ? revision : undefined }
+  return say({ ...n, bookings: r.bookings!.map(x => x === b ? next : x) }, now, { source: 'Clinic desk', what: b.state === 'lost' ? `Read ${partnerName[partner]} again, version ${revision}` : `${partnerName[partner]} cancelled reservation ${b.id}`, consent: 'Covered by the allowed request', reason: reply,
+    result: `${affected(partner)}’s date stays booked. ${fits ? 'The new reply would fit, and is not reserved yet' : 'Staff must act'}`, bad: !fits })
 }
 
 const say = (r: Room, now: number, e: Omit<Entry, 'n' | 'at' | 'rev'>): Room =>
@@ -107,7 +141,7 @@ const factText = (p: Partial<Facts>) => Object.entries(p).map(([k, v]) => ({
 
 export function act(r: Room, a: Action, now: number): Room {
   // A committed room is closed. Only reading the receipt or repeating the same operation is allowed.
-  if (r.receipt && a.type !== 'confirm' && a.type !== 'lookup' && a.type !== 'tick') throw new RoomError('ROOM_DONE')
+  if (r.receipt && !['confirm', 'lookup', 'tick', 'quote', 'partnerFacts', 'offer', 'unavailable', 'rebook', 'handled'].includes(a.type)) throw new RoomError('ROOM_DONE')
   switch (a.type) {
     case 'find': {
       const hit = smallestChange({ ...inputs(r, now), arrive: USUAL_ARRIVAL, fresh: true })
@@ -129,6 +163,7 @@ export function act(r: Room, a: Action, now: number): Room {
       if (!r.live) throw new RoomError('BAD_INPUT')
       if (!r.provider.asked || r.step !== 'contacted') throw new RoomError('NO_REQUEST')
       if (a.revision <= r.provider.rev) return r // Duplicate or out-of-order notice.
+      if (r.receipt) return afterwards(r, now, 'mobility', a.revision, !!a.held, !!a.quote && toMin(a.quote.arrive) <= CUTOFF, a.quote ? `The dispatcher now offers ${a.quote.arrive}` : 'The dispatcher has no earlier ride any more')
       const late = a.quote ? toMin(a.quote.arrive) - CUTOFF : 0
       const n = bump({ ...r, asked: { ...r.asked, mobility: a.revision }, provider: { asked: true, rev: a.revision, offer: a.quote, unavailable: !a.quote }, seen: a.quote,
         facts: a.quote ? { ...r.facts, pickup: toMin(a.quote.pickup) } : r.facts, whatIf: null, expiredNoted: false, before: null })
@@ -145,8 +180,12 @@ export function act(r: Room, a: Action, now: number): Room {
       const last = r.asked[a.partner]
       if (last === undefined) throw new RoomError('NO_REQUEST')
       if (a.revision <= last) return r
+      if (r.receipt) {
+        const jo = r.receipt.gains.find(g => g.person === 'Jo')?.to, fits = a.partner === 'language' ? (jo === 1 ? a.patch.interpreter14 : a.patch.interpreter21) !== false : a.patch.scanner7 !== false
+        return afterwards(r, now, a.partner, a.revision, !!a.held, fits, factText(a.patch))
+      }
       const changed = Object.entries(a.patch).some(([k, v]) => r.facts[k as keyof Facts] !== v)
-      const m = { ...r, asked: { ...r.asked, [a.partner]: a.revision }, facts: { ...r.facts, ...a.patch } }
+      const m = { ...r, asked: { ...r.asked, [a.partner]: a.revision }, facts: { ...r.facts, ...a.patch }, backup: a.partner !== 'imaging' || !r.backup ? r.backup : a.own ? undefined : { ...r.backup, state: !a.spare ? 'none' as const : r.backup.state === 'none' ? 'offered' as const : r.backup.state } }
       const n = changed ? bump({ ...m, before: null }) : m
       return say(n, now, { source: 'Clinic desk', what: `Read ${partnerName[a.partner]}, version ${a.revision}, and checked it at the source`, consent: 'Covered by the allowed request', reason: factText(a.patch), result: changed ? summary(n, now) + voidNote(r) : 'Same as before. Proposal unchanged', bad: !Object.values(a.patch).every(Boolean) })
     }
@@ -154,6 +193,7 @@ export function act(r: Room, a: Action, now: number): Room {
       if (!r.provider.asked || r.step !== 'contacted') throw new RoomError('NO_REQUEST')
       if (!Number.isInteger(a.arrive) || a.arrive < 510 || a.arrive > 540) throw new RoomError('BAD_INPUT')
       const note = voidNote(r), rev = r.provider.rev + 1
+      if (r.receipt) return afterwards(r, now, 'mobility', rev, false, a.arrive <= CUTOFF, `The dispatcher (simulated) now offers ${hhmm(a.arrive)}`)
       const offer = makeQuote(rev, a.arrive, r.facts.pickup, now)
       let n = say(r, now, { source: 'Mobility desk (simulated)', what: `Published offer Q7, version ${rev}`, consent: 'Dispatcher action', reason: 'Dispatcher replied', result: `Arrive ${offer.arrive}, pickup ${offer.pickup}, CAD 0` })
       // The clinic re-reads the provider's record under the consent already given for this request.
@@ -163,6 +203,7 @@ export function act(r: Room, a: Action, now: number): Room {
     }
     case 'unavailable': {
       if (!r.provider.asked || r.step !== 'contacted') throw new RoomError('NO_REQUEST')
+      if (r.receipt) return afterwards(r, now, 'mobility', r.provider.rev + 1, false, false, 'The dispatcher (simulated) has no earlier ride any more')
       const n = bump({ ...r, provider: { ...r.provider, rev: r.provider.rev + 1, offer: null, unavailable: true }, seen: null, whatIf: null, before: null })
       return say(n, now, { source: 'Mobility desk (simulated)', what: 'No earlier ride available', consent: 'Dispatcher action', reason: 'Dispatcher replied', result: 'Current bookings unchanged' + voidNote(r), bad: true })
     }
@@ -197,8 +238,30 @@ export function act(r: Room, a: Action, now: number): Room {
       const n = bump({ ...r, before: null, holds: r.holds!.filter(h => h !== hold) })
       return say(n, now, { source: 'You, as staff', what: `Marked ${a.who}’s ${hold.what} for ${dateLabel(days[a.to])} as sorted`, consent: `${a.who} is asked again`, reason: 'Checked outside this demo', result: summary(n, now) + voidNote(r) })
     }
+    case 'askBackup': {
+      if (r.facts.scanner7 || (r.live && !r.asked.imaging)) throw new RoomError('NO_REQUEST')
+      if (!a.allow) return say(r, now, { source: 'You, as staff', what: 'Declined contact with Imaging about its backup scanner', consent: 'Refused', reason: 'Permission is asked before every new contact', result: `Nothing sent. ${r.contacts} provider contacts so far` })
+      const free = a.free ?? true
+      return say({ ...r, contacts: r.contacts + 1, backup: { state: free ? 'offered' : 'none', feeCents: BACKUP_FEE_CENTS } }, now, { source: 'You, as staff', what: 'Contacted Imaging about its backup scanner', consent: 'Allowed by you', reason: 'The usual scanner is offline', result: `${free ? `Free at 09:00, ${cad(BACKUP_FEE_CENTS)}, not reserved` : 'Not free either'}${r.live ? '' : ' (simulated)'}`, bad: !free })
+    }
+    case 'useBackup': {
+      if (r.backup?.state !== 'offered') throw new RoomError('NO_OFFER')
+      const n = bump({ ...r, before: null, backup: { ...r.backup, state: 'used' }, facts: { ...r.facts, scanner7: true } })
+      return say(n, now, { source: 'You, as staff', what: `Chose the backup scanner, ${cad(r.backup.feeCents)}, paid by the clinic`, consent: 'Staff approved the cost', reason: 'The usual scanner is offline', result: `${summary(n, now)}. Everyone is asked again` })
+    }
+    case 'rebook': {
+      const b = r.bookings?.find(x => x.partner === a.partner)
+      if (!r.receipt || b?.state !== 'lost' || !b.again) throw new RoomError('NO_OFFER')
+      const id = a.id ?? `SIM-${a.partner.slice(0, 4).toUpperCase()}-${b.again}`
+      return say({ ...r, bookings: r.bookings!.map(x => x === b ? { ...b, id, rev: b.again!, state: 'reserved' as const, again: undefined } : x) }, now, { source: 'You, as staff', what: `Reserved ${partnerName[a.partner]} again, ${id}`, consent: 'Staff confirmed', reason: `Reservation ${b.id} was cancelled by the partner`, result: `${affected(a.partner)}’s visit is complete again. No date changed` })
+    }
+    case 'handled': {
+      const b = r.bookings?.find(x => x.partner === a.partner)
+      if (!r.receipt || b?.state !== 'lost') throw new RoomError('BAD_INPUT')
+      return say({ ...r, bookings: r.bookings!.map(x => x === b ? { ...b, state: 'handled' as const, again: undefined } : x) }, now, { source: 'You, as staff', what: `Arranged ${affected(a.partner)}’s ${a.partner === 'mobility' ? 'ride' : a.partner === 'imaging' ? 'scan' : 'interpreter'} another way`, consent: 'Staff took it over', reason: `Reservation ${b.id} was cancelled by the partner`, result: 'Handled outside this demo. No date changed' })
+    }
     case 'facts': {
-      const n = bump({ ...r, facts: { ...r.facts, ...a.patch }, before: null })
+      const n = bump({ ...r, facts: { ...r.facts, ...a.patch }, before: null, backup: 'scanner7' in a.patch ? undefined : r.backup })
       return say(n, now, { source: 'Conditions panel', what: factText(a.patch), consent: 'Simulation control', reason: 'A condition changed', result: summary(n, now) + voidNote(r), bad: !Object.values(a.patch).every(Boolean) && !('interrupted' in a.patch) })
     }
     case 'refusal': {
@@ -233,10 +296,12 @@ export function act(r: Room, a: Action, now: number): Room {
       if (r.seen && !isFresh(r, now)) throw new RoomError('EXPIRED')
       if (!allAgreed(r, now)) throw new RoomError('INCOMPLETE')
       const p = currentPlan(r, now)
-      const receipt: Receipt = { id: a.id, rev: r.rev, at: now, slots: p.slots, open: p.open, gains: p.gains, status: 'SIMULATED_CLINIC_CHANGE' }
-      const n = { ...r, receipt, writes: r.writes + 1, unknown: r.loseReply ? a.id : null }
+      // Live, the server reserves with each partner first and hands over their own reference numbers.
+      const bookings: Booking[] = needed(r, now).flatMap(({ partner, rev, what }) => { const id = a.bookings ? a.bookings.find(b => b.partner === partner)?.id : `SIM-${partner.slice(0, 4).toUpperCase()}-${rev}`; return id ? [{ partner, id, rev, what, state: 'reserved' as const }] : [] })
+      const receipt: Receipt = { id: a.id, rev: r.rev, at: now, slots: p.slots, open: p.open, gains: p.gains, status: 'SIMULATED_CLINIC_CHANGE', reserved: bookings.map(({ partner, id, rev }) => ({ partner, id, rev })) }
+      const n = { ...r, receipt, bookings, writes: r.writes + 1, unknown: r.loseReply ? a.id : null }
       return say(n, now, { source: 'You, as staff', what: `Confirmed ${p.earlier} date change${p.earlier > 1 ? 's' : ''}`, consent: 'Every affected person agreed', reason: `Revision ${r.rev} re-checked before writing`,
-        result: r.loseReply ? 'Reply lost. Outcome unknown until the receipt is read' : `Receipt ${a.id}, synthetic clinic change`, bad: r.loseReply })
+        result: r.loseReply ? 'Reply lost. Outcome unknown until the receipt is read' : `Receipt ${a.id}, synthetic clinic change${bookings.length ? `. Reserved: ${bookings.map(b => b.id).join(', ')}` : ''}`, bad: r.loseReply })
     }
     case 'lookup':
       if (!r.receipt) throw new RoomError('NO_RECEIPT')
@@ -249,6 +314,7 @@ export const errorText: Record<string, string> = {
   NO_REQUEST: 'The clinic has not sent a request, so there is nothing to answer.', NOT_AFFECTED: 'This person has no change to answer.',
   NO_PROPOSAL: 'There is no verified proposal to answer right now.', NOTHING_TO_ASK: 'No arrival change would help, so there is nothing to ask.',
   STAFF_REQUIRED: 'Only staff can confirm.', NO_OFFER: 'There is no offer to expire yet.', NO_RECEIPT: 'No receipt found.', OLD_ROOM: 'This demo was reset in another tab. The page now shows the current one.', PROVIDER_OWNED: 'That fact belongs to a partner. Change it at the partner’s own desk.',
+  NOT_RESERVED: 'A partner did not answer, so no booking was changed. You can press Confirm again. The same reservation is never made twice.',
   UNREACHABLE: 'The partner did not answer. Nothing was changed. Try again.', UNVERIFIED: 'The partner’s own record does not match that reply, so it was not used.', NOT_USABLE: 'That offer breaks the request’s limits, so it was not used.',
   INVITE_GONE: 'That code did not work. Check it for typing mistakes. Codes work once and for two minutes, so you may need a new one from the clinic.',
   FORBIDDEN: 'This session cannot do that.', BAD_INPUT: 'That input is not valid.', TOO_MANY: 'Too many requests. Wait a moment and try again.', OFFLINE: 'The clinic server did not answer. Nothing more was sent.', KEY_REUSED: 'That operation ID belongs to another revision.'

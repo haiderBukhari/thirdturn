@@ -15,11 +15,13 @@ import { Opening, statusOf } from './views/Opening.tsx'
 import { Palette, type Command } from './views/Palette.tsx'
 import { Partners } from './views/Partners.tsx'
 import { Patient, type Presenter } from './views/Patient.tsx'
+import { Modes, Observatory, Feed, type Mode } from './views/Observatory.tsx'
 import { People } from './views/People.tsx'
 import { Region } from './views/Region.tsx'
 import { Reports } from './views/Reports.tsx'
 import { SameDay } from './views/SameDay.tsx'
 import { Testing, actionsFor, usableLive } from './views/Testing.tsx'
+import { calculate, searched } from './trace.ts'
 import { stopFor } from './tour/script.ts'
 import { Story } from './tour/Story.tsx'
 import { Tour } from './tour/Tour.tsx'
@@ -27,11 +29,13 @@ import { Tour } from './tour/Tour.tsx'
 export type View = 'openings' | 'people' | 'partners' | 'activity' | 'sameday' | 'region' | 'agents' | 'testing' | 'reports' | 'patient'
 export type Send = (...a: Action[]) => void
 export type Go = (v: View, who?: Person) => void
-const nav: [Exclude<View, 'patient'>, string][] = [['openings', 'Openings'], ['people', 'People'], ['partners', 'Partners'], ['activity', 'Activity'], ['sameday', 'Same day'], ['region', 'Outage drill'], ['agents', 'Agents'], ['testing', 'Testing'], ['reports', 'Reports']]
+/** The first four are the case itself. The rest is for people who want to look deeper. */
+const MAIN = 4
+const nav: [Exclude<View, 'patient'>, string][] = [['openings', 'Openings'], ['people', 'People'], ['partners', 'Partners'], ['activity', 'Activity'], ['sameday', 'Same day'], ['region', 'Outage drill'], ['agents', 'Agent explorer'], ['testing', 'Testing'], ['reports', 'Reports']]
 /** These cases stand alone. The January 7 room, its revision and its reset do not apply to them. */
 const own = new Set<View>(['sameday', 'region'])
-/** Screens are grouped by the question a person brings to them. */
-const groups: Partial<Record<View, string>> = { sameday: 'Other cases', agents: 'How it works' }
+/** Screens of the January 7 case, which can be watched as they work. */
+const watched = new Set<View>(['openings', 'people', 'partners', 'activity'])
 const fromHash = (): { view: View; who?: Person } | null => {
   const [v, p] = location.hash.replace(/^#\/?/, '').split('/')
   if (v === 'patient') return { view: v, who: names.find(n => n.toLowerCase() === p) }
@@ -59,7 +63,7 @@ export function App({ saved }: { saved?: Saved }) {
     const hot = (window as unknown as { claude?: { hot?: { snapshot?: (f: () => Saved) => void } } }).claude?.hot
     if (!open) hot?.snapshot?.(() => ({ site: 2, view: 'home' }))
   }, [open])
-  if (!open) return <Home launch={() => enter(true)} />
+  if (!open) return <Home launch={() => enter(true)} live={desk?.live ?? null} />
   if (!desk) return notice ? <Stuck text={notice.text} /> : null // With nothing here, the page's own waiting screen shows.
   return <Shell saved={saved} desk={desk} launched={launched.current} notice={notice} setNotice={setNotice} tell={tell} leave={() => enter(false)} />
 }
@@ -77,9 +81,12 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
   const [view, setView] = useState<View>((saved?.view === 'home' ? undefined : saved?.view as View) ?? fromHash()?.view ?? 'openings')
   const [who, setWho] = useState<Person>(saved?.who ?? fromHash()?.who ?? 'Bilal')
   const [sheet, setSheet] = useState(false), [palette, setPalette] = useState(false), [menu, setMenu] = useState(false)
+  const [mode, setMode] = useState<Mode>('clinic')
   const [guide, setGuide] = useState(remembered), [play, setPlay] = useState(false), [story, setStory] = useState(launched)
+  const deep = nav.slice(MAIN).some(([v]) => v === view), [more, setMore] = useState<boolean | null>(null), advanced = more ?? (deep || !guide) // Folded during the guided demo.
   const showGuide = (on: boolean) => { setGuide(on); if (!on) setPlay(false); try { localStorage.setItem('tt-guide', on ? 'on' : 'off') } catch { /* Private windows may refuse. */ } }
   const begin = (auto: boolean) => { setStory(false); showGuide(true); setPlay(auto); if (view !== 'openings' && view !== 'patient') go('openings') }
+  const evaluate = () => { setStory(false); showGuide(false); setMore(true); go('openings'); setMode(matchMedia('(max-width: 860px)').matches ? 'agents' : 'split') }
   const go: Go = (v, p) => {
     if (p) setWho(p)
     setView(v); setNotice(null); setMenu(false); if (v !== 'openings') setSheet(false)
@@ -109,6 +116,11 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
     if (h && document.activeElement === document.body) { h.tabIndex = -1; h.focus({ preventScroll: true }) }
   }, [view, who])
 
+  const split = mode === 'split' && watched.has(view)
+  useEffect(() => { const to = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === 'agents') { go('openings'); setMode('agents') } else { setMode('clinic'); go(v as View) } }; addEventListener('thirdturn:go', to); return () => removeEventListener('thirdturn:go', to) })
+  const step = room.step === 'blocked' ? 'blocked' : 'found', arrive = room.whatIf?.arrive ?? 0
+  useEffect(() => { calculate(room, now) }, [desk.origin, room.scenario, room.rev, arrive]) // One row for each time the facts changed.
+  useEffect(() => { if (step === 'found' && !room.seen && !room.receipt) searched(room, now) }, [desk.origin, room.scenario, step])
   const secs = room.seen && isFresh(room, now) ? Math.ceil((Date.parse(room.seen.expiresAt) - now) / 1000) : 0
   const left = secs && !room.receipt ? `Offer open for ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}.` : ''
   const ph = phase(room, now), [status, tone] = statusOf(room, now)
@@ -122,10 +134,11 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
     ...scenarios.filter(s => !LIVE || usableLive(s)).map(s => ({ id: `load-${s.id}`, label: s.label, group: 'Load scenario', icon: 'testing' as IconName, run: () => load(s) }))
   ], [who])
 
+  const fold = <button id="advanced" className="fold" aria-expanded={advanced} onClick={() => setMore(!advanced)}>Advanced workspace<Icon name={advanced ? 'x' : 'sliders'} size={13} /></button>
   const toast = <AnimatePresence>{notice && <motion.div className={notice.bad ? 'toast bad' : 'toast'} role={notice.bad ? 'alert' : 'status'} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 8 }} transition={{ duration: .18, ease }}><p>{notice.text}</p><button className="ghost" aria-label="Dismiss" onClick={() => setNotice(null)}><Icon name="x" /></button></motion.div>}</AnimatePresence>
   const away = view !== 'openings' && view !== 'patient' // The guide steps aside on every other screen.
-  const tour = <>{story && <Story start={begin} close={() => setStory(false)} />}{guide && !story && !away && <Tour stop={stopFor(room, now, view, who, !!live)} play={play} setPlay={setPlay} close={() => showGuide(false)} story={() => setStory(true)} again={() => { reset(); setPlay(true) }}
-    explore={[{ id: 'try-sameday', label: 'Try the same-day case', run: () => go('sameday') }, { id: 'try-region', label: 'Run the outage drill', run: () => go('region') }]} />}</>
+  const tour = <>{story && <Story start={begin} close={() => setStory(false)} explore={() => { setStory(false); showGuide(false); go('openings') }} evaluate={evaluate} />}{guide && !story && !away && <Tour stop={stopFor(room, now, view, who, !!live)} play={play} setPlay={setPlay} close={() => showGuide(false)} story={() => setStory(true)} again={() => { reset(); setPlay(true) }}
+    explore={[{ id: 'try-watch', label: 'See what really ran', run: () => { showGuide(false); setMode('agents') } }, { id: 'try-sameday', label: 'Try the same-day case', run: () => go('sameday') }, { id: 'try-region', label: 'Run the outage drill', run: () => go('region') }]} />}</>
   if (view === 'patient') {
     const next = votable(room, now) ? currentPlan(room, now).route.find(h => h.person !== who && !room.votes.includes(h.person))?.person : undefined
     const presenter: Presenter = { setWho: p => go('patient', p), back: () => go('openings'), next }
@@ -137,21 +150,23 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
       <div className="shell">
         <nav className={menu ? 'side open' : 'side'} aria-label="Main">
           <div className="brand"><a id="home" href={LIVE ? '/' : '#'} aria-label="ThirdTurn homepage" onClick={e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); leave() }}><Mark />ThirdTurn</a><button id="menu" className="ghost" aria-expanded={menu} aria-label="Menu" onClick={() => setMenu(m => !m)}><Icon name={menu ? 'x' : 'menu'} size={18} /></button></div>
-          <ul>{nav.map(([v, label]) => <li key={v} data-group={groups[v]}><button id={`view-${v}`} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
-            {view === v && <motion.i layoutId="current" className="current" transition={{ type: 'spring', duration: .3, bounce: 0 }} />}<Icon name={v} /><span>{label}</span>{v === 'partners' && ph === 'waiting' && <em className="dot" role="img" aria-label="Waiting for a reply" />}{v === 'openings' && !room.receipt && <small>1</small>}</button></li>)}</ul>
+          <ul>{nav.map(([v, label], i) => i >= MAIN && !advanced ? null : <li key={v}>{i === MAIN && fold}<button id={`view-${v}`} aria-current={view === v ? 'page' : undefined} onClick={() => go(v)}>
+            {view === v && <motion.i layoutId="current" className="current" transition={{ type: 'spring', duration: .3, bounce: 0 }} />}<Icon name={v} /><span>{label}</span>{v === 'partners' && ph === 'waiting' && <em className="dot" role="img" aria-label="Waiting for a reply" />}{v === 'openings' && !room.receipt && <small>1</small>}</button></li>)}{!advanced && <li>{fold}</li>}</ul>
           <div className="env"><b>Demo clinic</b><p>Synthetic data only. {live ? <>Four separate sites. {live.connected ? 'Live updates on.' : 'Reconnecting, use “Check for a reply”.'}</> : 'Mon, Jan 4, 2027, Toronto time'}</p><button id="theme" className="ghost" onClick={flip}><Icon name="theme" />Light or dark</button></div>
         </nav>
-        <div className="body">
+        <div className={split ? 'body ob-split' : 'body'}>
           <div className="topbar">
             <p className="crumbs">{view === 'openings' ? <><span>Openings</span><i aria-hidden="true">/</i><b>Thu, Jan 7</b></> : <b>{nav.find(([v]) => v === view)![1]}</b>}{!own.has(view) && <span className="rev">Revision {room.rev}</span>}{view !== 'openings' && !own.has(view) && <Chip tone={tone}>{status}</Chip>}</p>
-            <button id="open-palette" className="searchbtn" aria-label="Search or run a command ⌘K" onClick={() => setPalette(true)}><Icon name="search" size={14} /><span>Search or run a command</span><kbd>⌘K</kbd></button>
+            {watched.has(view) && <Modes mode={mode} set={setMode} />}
+            <button id="open-palette" className={watched.has(view) ? 'searchbtn slim' : 'searchbtn'} aria-label="Search or run a command ⌘K" onClick={() => setPalette(true)}><Icon name="search" size={14} /><span>Search or run a command</span><kbd>⌘K</kbd></button>
             {view === 'openings' && <button id="open-conditions" aria-expanded={sheet} onClick={() => setSheet(s => !s)}><Icon name="sliders" />Conditions</button>}
             {guide && away && <button id="guide-back" className="coral" onClick={() => go('openings')}><Icon name="play" /><span>Back to the demo</span></button>}
             {!guide && <button id="open-guide" onClick={() => setStory(true)}><Icon name="play" /><span>Show me how</span></button>}
             {LIVE && <button id="ask" className="ask" type="button" aria-expanded="false" aria-controls="assistant" onClick={() => dispatchEvent(new Event('thirdturn:ask'))}><Icon name="ask" /><span>Ask<span className="can-call-only"> or call</span></span></button>}
             {!own.has(view) && <button id="reset" onClick={() => reset()}><Icon name="reset" />Reset</button>}
           </div>
-          <motion.main key={view} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .14 }}>
+          <motion.main key={`${view}${mode === 'agents'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .14 }}>
+            {mode === 'agents' && watched.has(view) ? <Observatory room={room} /> : <>
             {view === 'openings' && <Opening room={room} now={now} send={send} go={go} left={left} live={live} openConditions={() => setSheet(true)} reset={() => reset()} />}
             {view === 'people' && <People room={room} now={now} go={go} />}
             {view === 'partners' && <Partners room={room} now={now} send={send} go={go} left={left} live={live} />}
@@ -160,8 +175,9 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
             {view === 'activity' && <Activity room={room} />}
             {view === 'sameday' && <SameDay />}
             {view === 'region' && <Region />}
-            {view === 'reports' && <Reports room={room} now={now} />}
+            {view === 'reports' && <Reports room={room} now={now} />}</>}
           </motion.main>
+          {split && <section className="ob-dock" aria-label="Live agent view" tabIndex={0}><h2>Live agent view</h2><Feed room={room} dock /></section>}
         </div>
       </div>
       <AnimatePresence>{sheet && view === 'openings' && <Conditions key="c" live={!!live} toPartners={() => go('partners')} close={() => setSheet(false)} room={room} now={now} send={send} toTesting={() => go('testing')} />}</AnimatePresence>

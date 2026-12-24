@@ -1,0 +1,72 @@
+# Everything that can be proven without a key or a paid call. No secret is used here.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  LC_ALL: C.UTF-8
+jobs:
+  open-slots:
+    name: Open Slots, on its own
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: ThirdTurn-Open-Slots
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: node --test
+      - run: node examples.mjs
+      - run: npm pack --dry-run
+  rules:
+    name: Types, scheduling rules and PostgreSQL
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm test
+      - run: node --test
+        working-directory: ThirdTurn-Engineering-Kit
+  browser:
+    name: Real Chrome and the official manifest check
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Start the four sites
+        run: |
+          node scripts/db.mjs start
+          node services/src/server.ts > server.log 2>&1 &
+          for i in $(seq 40); do curl -fs http://127.0.0.1:8180/api/health && exit 0; sleep 0.5; done
+          cat server.log; exit 1
+      - name: The official checker on four sites and three partner links
+        run: npm run conformance -- --no-model
+      - name: Everything a person does, in separate browser sessions
+        run: node --test --test-concurrency=2 --test-shard=${{ matrix.part }}/2 --test-timeout=90000 e2e/*.test.mjs
+      - if: failure()
+        run: cat server.log

@@ -3,25 +3,26 @@
 import { randomUUID } from 'node:crypto'
 import type { ServerResponse } from 'node:http'
 import { days, names, type Person } from '@thirdturn/domain/kit.ts'
-import { CUTOFF, rideRequest, toMin, type Facts, type RideQuote } from '@thirdturn/domain/fixture.ts'
-import { act, currentPlan, errorText, newRoom, votable, type Action, type Partner, type Room } from '@thirdturn/domain/room.ts'
+import { BACKUP_FEE_CENTS, CUTOFF, rideRequest, toMin, type Facts, type RideQuote } from '@thirdturn/domain/fixture.ts'
+import { act, currentPlan, errorText, needed, newRoom, votable, type Action, type Partner, type Room } from '@thirdturn/domain/room.ts'
 import type { Topic } from '@thirdturn/domain/schedule.ts'
 import { patientCase } from '@thirdturn/domain/patient.ts'
 import { networkOf, origins, phoneOrigin, roomLifetime, toolOf, type PartnerSite } from './config.ts'
 import { contracts, type Coverage, type Scan } from './contracts.ts'
 import type { Db, Sql } from './db.ts'
-import { HttpError, call, code, cookie, hash, limit, setCookie, signed, token, type Ctx, type Routes } from './http.ts'
+import { HttpError, call, code, cookie, hash, limit, setCookie, signed, token, type Ctx, type Hop, type Routes, hops, timed } from './http.ts'
 
 interface Row { id: string; generation: number; scenario: string; rev: number; state: Omit<Room, 'log'>; expires_at: Date; notice?: Partial<Record<Partner, number>> }
 /** An open page. `at` is the last thing it was told. */
 interface Listener { res: ServerResponse; at?: { generation: number; rev: number; n: number; notice: Partial<Record<Partner, number>> } }
 const staffCookie = 'tt_clinic_staff'
 const partners: PartnerSite[] = ['mobility', 'imaging', 'language']
-const status: Record<string, number> = { CONFLICT: 409, KEY_REUSED: 409, ROOM_DONE: 409, OLD_ROOM: 409, EXPIRED: 410, FORBIDDEN: 403, STAFF_REQUIRED: 403, PROVIDER_OWNED: 403, UNREACHABLE: 502, UNVERIFIED: 502, TOO_MANY: 429, BAD_INPUT: 400, NO_RECEIPT: 404 }
+const status: Record<string, number> = { CONFLICT: 409, KEY_REUSED: 409, ROOM_DONE: 409, OLD_ROOM: 409, EXPIRED: 410, FORBIDDEN: 403, STAFF_REQUIRED: 403, PROVIDER_OWNED: 403, UNREACHABLE: 502, UNVERIFIED: 502, TOO_MANY: 429, BAD_INPUT: 400, NO_RECEIPT: 404, NOT_RESERVED: 502 }
 const fail = (c: string): never => { throw new HttpError(status[c] ?? 422, c) }
 
 // ---- Partner facts. A browser only ever hands over a reference. The clinic reads the pinned source itself.
-async function source(partner: PartnerSite, scenario: string): Promise<Record<string, unknown>> {
+const source = (partner: PartnerSite, scenario: string) => timed({ to: partner, origin: origins[partner], method: 'GET', path: `/api/facts/${scenario}`, signed: false }, v => v, () => fetchFacts(partner, scenario))
+async function fetchFacts(partner: PartnerSite, scenario: string): Promise<Record<string, unknown>> {
   try {
     const r = await fetch(`${origins[partner]}/api/facts/${scenario}`, { redirect: 'error', signal: AbortSignal.timeout(5000) })
     if (!r.ok) throw new Error()
@@ -31,8 +32,9 @@ async function source(partner: PartnerSite, scenario: string): Promise<Record<st
 const about = (f: { scenario: string; serviceDate: string; expiresAt: string }, scenario: string, date: string) =>
   f.scenario === scenario && f.serviceDate === date && Date.parse(f.expiresAt) > Date.now()
 /** Checks shape, then meaning, and returns the action it justifies. Null means the partner has not answered. */
-export function verified(partner: PartnerSite, scenario: string, f: Record<string, unknown>, claimed: number): Action | null {
-  const revision = Number(f.revision ?? 0)
+export function verified(partner: PartnerSite, scenario: string, f: Record<string, unknown>, claimed: number, room?: Pick<Room, 'backup' | 'bookings'>): Action | null {
+  const revision = Number(f.revision ?? 0), kept = f.reservation as { id: string; status: string } | undefined
+  const held = kept?.status === 'reserved' && room?.bookings?.some(b => b.partner === partner && b.id === kept.id)
   if (partner === 'mobility') {
     if (f.request !== 'open') return fail('UNVERIFIED')
     if (!f.answered) return null
@@ -40,24 +42,28 @@ export function verified(partner: PartnerSite, scenario: string, f: Record<strin
     if (f.available === false) return { type: 'quote', revision, quote: null }
     const q = f.quote as RideQuote
     if (!contracts.rideQuote(q) || q.revision !== revision || q.scenario !== scenario || q.serviceDate !== rideRequest.serviceDate) return fail('UNVERIFIED')
-    if (Date.parse(q.expiresAt) <= Date.now()) return fail('EXPIRED')
+    if (!held && Date.parse(q.expiresAt) <= Date.now()) return fail('EXPIRED')
     // Cost, access and return time are hard limits of the request. A late arrival is shown, because it is a real answer.
     if (!q.accessible || q.fareCADCents > rideRequest.maxFareCADCents || q.pickup < rideRequest.returnFrom) return fail('NOT_USABLE')
-    return { type: 'quote', revision, quote: q }
+    return { type: 'quote', revision, quote: q, held }
   }
   if (!(revision >= claimed) || revision < 1) return fail('UNVERIFIED')
   if (partner === 'imaging') {
-    const w = (f.windows as Scan[] | undefined)?.[0]
-    if (!w || !contracts.imaging(w) || w.revision !== revision || w.windowId !== 'S7' || !about(w, scenario, days[0])) return fail('UNVERIFIED')
-    const fits = w.classCode === 'SCAN_A' && w.start === '09:00' && toMin(w.start) + w.durationMin + 30 <= 650
-    return { type: 'partnerFacts', partner, revision, patch: { scanner7: w.available && fits } }
+    const free = (id: string) => {
+      const w = (f.windows as Scan[] | undefined)?.find(x => x.windowId === id)
+      if (!w && id === 'S8') return false // Only published once the clinic has asked about it.
+      if (!w || !contracts.imaging(w) || w.revision !== revision || !about(w, scenario, days[0])) return fail('UNVERIFIED')
+      return w.available && w.classCode === 'SCAN_A' && w.start === '09:00' && toMin(w.start) + w.durationMin + 30 <= 650
+    }
+    const own = free('S7'), spare = free('S8') && (f.feesCADCents as Record<string, number> | undefined)?.S8 === BACKUP_FEE_CENTS
+    return { type: 'partnerFacts', partner, revision, held, own, spare, patch: { scanner7: own || (room?.backup?.state === 'used' && spare) } }
   }
   const on = ([['I14', days[1]], ['I21', days[2]]] as const).map(([id, date]) => {
     const c = (f.coverage as Coverage[] | undefined)?.find(x => x.coverageId === id)
     if (!c || !contracts.coverage(c) || c.revision !== revision || !about(c, scenario, date)) return fail('UNVERIFIED')
     return c.available && c.language === 'UR' && toMin(c.start) <= CUTOFF && toMin(c.end) >= 735
   })
-  return { type: 'partnerFacts', partner, revision, patch: { interpreter14: on[0], interpreter21: on[1] } }
+  return { type: 'partnerFacts', partner, revision, held, patch: { interpreter14: on[0], interpreter21: on[1] } }
 }
 
 /** Turns a request body into an action staff may take on a live room, or refuses it. */
@@ -67,6 +73,9 @@ export function staffAction(b: Record<string, unknown>): Action {
   switch (b.type) {
     case 'find': case 'review': case 'deny': case 'allow': case 'lookup': return { type: b.type }
     case 'settle': return { type: 'settle', who: whom(b.who), to: Number.isInteger(b.to) ? Number(b.to) : fail('BAD_INPUT') as never }
+    case 'askBackup': return { type: 'askBackup', allow: b.allow === true }
+    case 'useBackup': return { type: 'useBackup' }
+    case 'rebook': case 'handled': return partners.includes(b.partner as Partner) ? { type: b.type, partner: b.partner as Partner } : fail('BAD_INPUT')
     case 'loseReply': return { type: 'loseReply', on: b.on === true }
     case 'refusal': return { type: 'refusal', who: whom(b.who), on: b.on === true }
     case 'whatIf': {
@@ -165,6 +174,23 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
     if (out.changed) nudge(id)
     return out
   }
+  /** Reads one partner at its source and applies what it says. Nothing happens without a stored yes. */
+  const follow = (id: string, generation: number, partner: PartnerSite, claimed: number, seen: (answered: boolean) => void = () => {}) => change(id, generation, async (r, at) => {
+    // Checked before contact. Without a stored yes, this request ends here and the partner sees nothing.
+    if (r.asked[partner] === undefined || (partner === 'mobility' && r.step !== 'contacted')) return fail('NO_REQUEST')
+    const a = verified(partner, at.scenario, await source(partner, at.scenario), claimed, r)
+    seen(!!a)
+    return a ? act(r, a, Date.now()) : r
+  })
+  type Held = { partner: PartnerSite; id: string }
+  /** All of them, or none. If one partner says no or does not answer, what the others reserved is given back. */
+  const reserve = async (scenario: string, operation: string, wants: { partner: Partner; rev: number; items: string[] }[]): Promise<Held[]> => {
+    const all = await Promise.all(wants.map(async ({ partner, rev, items }) => ({ partner, out: await call(partner, origins[partner], '/api/reservations', { scenario, operation, revision: rev, items }).catch(() => null) })))
+    if (all.every(x => x.out?.ok)) return all.map(x => ({ partner: x.partner, id: String(x.out!.id) }))
+    await release(scenario, operation, wants.map(w => w.partner))
+    return fail(all.some(x => !x.out) ? 'NOT_RESERVED' : 'CONFLICT')
+  }
+  const release = (scenario: string, operation: string, from: PartnerSite[]) => Promise.all(from.map(p => call(p, origins[p], '/api/reservations/release', { scenario, operation }).catch(() => {})))
   const view = (row: Row, room: Room) => ({
     generation: row.generation, now: Date.now(), room, phone: !!phoneOrigin, dates: days,
     partners: Object.fromEntries(partners.map(p => [p, { origin: origins[p], network: `${origins[p]}/${networkOf[p]}`, tool: toolOf[p] }]))
@@ -185,6 +211,10 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
     return p
   }
 
+  /** Adds the partner requests this answer needed, with their measured times. */
+  const withCalls = (f: (c: Ctx) => Promise<unknown>) => (c: Ctx) => { const list: Hop[] = []; return hops.run(list, async () => {
+    try { const out = await f(c) as object | undefined; return out && { ...out, calls: list } } catch (e) { if (e instanceof HttpError) e.hops = list; throw e }
+  }) }
   const routes: Routes = [
     ['POST', /^\/api\/room$/, async c => {
       if (cookie(c.req, staffCookie)) try { return await current(c) } catch { /* Expired or unknown. Start a new one. */ }
@@ -200,7 +230,7 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
       return view(row, room)
     }],
     ['GET', /^\/api\/room$/, current],
-    ['POST', /^\/api\/reset$/, async c => {
+    ['POST', /^\/api\/reset$/, withCalls(async c => {
       const { id, generation, scenario, state } = await staffRoom(c)
       const next = alias()
       const row = await db.tx(async s => {
@@ -212,18 +242,29 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
       await Promise.all((Object.keys(state.asked) as PartnerSite[]).map(p => call(p, origins[p], '/api/requests/close', { scenario }).catch(() => {})))
       nudge(id)
       return view(row, { ...row.state, log: newRoom(Date.now(), true, next).log })
-    }],
-    ['POST', /^\/api\/act$/, async c => {
+    })],
+    ['POST', /^\/api\/act$/, withCalls(async c => {
       const row = await staffRoom(c), a = staffAction(c.body.action as Record<string, unknown> ?? {}), now = Date.now()
       limit(`act:${row.id}`, 240)
+      let kept: { operation: string; from: PartnerSite[] } | null = null
       const out = await change(row.id, generationOf(c), async (r, at, sql) => {
         if (a.type === 'askPartner' && a.partner === 'mobility' && !a.by) return fail('BAD_INPUT') // Mobility uses the request itself.
-        if (a.type === 'confirm' && !r.receipt && r.seen) {
-          // The last look before writing. If the dispatcher changed the ride, nobody's yes applies to it.
-          const latest = verified('mobility', at.scenario, await source('mobility', at.scenario), r.provider.rev)
-          if (latest?.type === 'quote' && latest.revision !== r.provider.rev) return fail('CONFLICT')
+        let next = act(r, a, Date.now()) // Refuses anything the room does not allow before a partner hears of it.
+        if (a.type === 'confirm' && !r.receipt) {
+          // Partners first: each reserves exactly the version everyone agreed to, or the clinic writes nothing.
+          const wants = needed(r, Date.now()); kept = { operation: a.id, from: wants.map(w => w.partner) }
+          next = act(r, { ...a, bookings: await reserve(at.scenario, a.id, wants) }, Date.now())
         }
-        const next = act(r, a, Date.now())
+        if (a.type === 'rebook') {
+          const b = r.bookings!.find(x => x.partner === a.partner)!, operation = `${r.receipt!.id}-V${b.again}`, jo = r.receipt!.gains.find(g => g.person === 'Jo')?.to
+          const [made] = await reserve(at.scenario, operation, [{ partner: a.partner, rev: b.again!, items: a.partner === 'mobility' ? ['Q7'] : a.partner === 'imaging' ? [r.backup?.state === 'used' ? 'S8' : 'S7'] : [jo === 1 ? 'I14' : 'I21'] }])
+          next = act(r, { ...a, id: made.id }, Date.now())
+        }
+        if (a.type === 'askBackup' && a.allow) {
+          await call('imaging', origins.imaging, '/api/requests', { scenario: at.scenario, wants: 'backup' })
+          const said = verified('imaging', at.scenario, await source('imaging', at.scenario), 0)
+          next = act(r, { ...a, free: said?.type === 'partnerFacts' && said.spare === true }, Date.now())
+        }
         // Nothing leaves the clinic unless staff said yes, and the yes is stored only if the partner took the request.
         if (a.type === 'allow') await call('mobility', origins.mobility, '/api/requests', { ...rideRequest, scenario: at.scenario })
         if (a.type === 'askPartner' && a.allow && !a.by) await call(a.partner as PartnerSite, origins[a.partner], '/api/requests', { scenario: at.scenario, wants: 'availability' })
@@ -232,25 +273,25 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
           await sql.query('INSERT INTO operations (room_id, generation, operation_id, rev, receipt) VALUES ($1, $2, $3, $4, $5)', [at.id, at.generation, a.id, a.rev, JSON.stringify(next.receipt)])
         }
         return next
+      }).catch(async e => { // The clinic wrote nothing, so partners must not keep something for it.
+        if (kept) {
+          const [written] = await db.q('SELECT 1 FROM operations WHERE room_id = $1 AND generation = $2 AND operation_id = $3', [row.id, row.generation, kept.operation]).catch(() => [true])
+          if (!written) await release(row.scenario, kept.operation, kept.from)
+        }
+        throw e
       })
       // "Lose the reply" is a real lost reply: the change is stored and the connection is cut before any answer.
       if (a.type === 'confirm' && out.changed && out.room.unknown === a.id && out.room.receipt!.at >= now) { c.res.destroy(); return undefined }
       return view(out.row, out.room)
-    }],
-    ['POST', /^\/api\/read$/, async c => {
+    })],
+    ['POST', /^\/api\/read$/, withCalls(async c => {
       const row = await staffRoom(c), partner = c.body.partner as PartnerSite, claimed = Number(c.body.revision ?? 0)
       limit(`act:${row.id}`, 240)
       if (!partners.includes(partner) || !Number.isInteger(claimed)) return fail('BAD_INPUT')
       let answered = true
-      const out = await change(row.id, generationOf(c), async (r, at) => {
-        // Checked before contact. Without a stored yes, this request ends here and the partner sees nothing.
-        if (r.asked[partner] === undefined || (partner === 'mobility' && r.step !== 'contacted')) return fail('NO_REQUEST')
-        const a = verified(partner, at.scenario, await source(partner, at.scenario), claimed)
-        answered = !!a
-        return a ? act(r, a, Date.now()) : r
-      })
+      const out = await follow(row.id, generationOf(c), partner, claimed, a => { answered = a })
       return { ...view(out.row, out.room), answered }
-    }],
+    })],
     ['POST', /^\/api\/invite$/, async c => invite(await staffRoom(c), c.body.partner as PartnerSite, generationOf(c))],
     // The same invitation as a plain link. A script that opens a tab can be blocked without a word; a link cannot.
     // Only this site's own pages carry the cookie (SameSite=Strict), and all it does is hand staff a fresh one-time address.
@@ -280,6 +321,8 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
       const [row] = await db.q<Row>('SELECT * FROM rooms WHERE scenario = $1', [scenario])
       if (row && partners.includes(partner as PartnerSite) && Number.isInteger(revision) && row.state.asked[partner as Partner] !== undefined) {
         await db.q('UPDATE rooms SET notice = notice || jsonb_build_object($2::text, $3::int) WHERE id = $1', [row.id, partner, revision]); nudge(row.id)
+        // Once visits are booked, nobody may be looking at this page. The server reads the change itself, so patients and staff both learn of it.
+        if (row.state.receipt) await follow(row.id, row.generation, partner as PartnerSite, Number(revision)).catch(() => {})
       }
       return { ok: true }
     }],

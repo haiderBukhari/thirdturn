@@ -10,10 +10,11 @@ let lastSeen = { slots: [1, 2, 3, 4], open: 0 }
 const at = (slot: number) => `${slot * 100}%`
 
 /** `alone` is for the homepage, which has its own story and must not affect what the desk remembers. */
-export function Board({ plan, done, hypothetical, declined, interrupted, rideNote, alone }: { alone?: boolean; plan: Plan; done: boolean; hypothetical: boolean; declined: Person[]; interrupted: Person | null; rideNote: string | null }) {
+export function Board({ plan, done, hypothetical, declined, interrupted, rideNote, alone, maybe }: { alone?: boolean; /** What could happen if a partner and every person agreed. Drawn beside the bookings, never over them. */ maybe?: Plan | null; plan: Plan; done: boolean; hypothetical: boolean; declined: Person[]; interrupted: Person | null; rideNote: string | null }) {
   const from = useRef(alone ? { slots: plan.slots, open: plan.open } : lastSeen).current
   useEffect(() => { if (!alone) lastSeen = { slots: plan.slots, open: plan.open } }, [plan])
   const order = (p: Person) => Math.max(0, plan.route.findIndex(h => h.person === p))
+  const order2 = (p: Person) => Math.max(0, maybe?.route.findIndex(h => h.person === p) ?? 0)
   const verb = done ? 'Booked' : hypothetical ? 'What if' : 'Proposed'
   return (
     <div className="board" role="table" aria-label="Schedule, booked and proposed dates">
@@ -24,15 +25,17 @@ export function Board({ plan, done, hypothetical, declined, interrupted, rideNot
           {days.map(d => <i key={d} />)}
           {plan.open > 0 && <div className="slot past" style={{ left: 0 }}><span>Was<em className="long">here</em></span></div>}
           <motion.div className="slot" initial={{ x: at(from.open) }} animate={{ x: at(plan.open) }} transition={{ duration: plan.open ? .42 + .11 * plan.earlier : .42, ease }}><span className="hatch">Open</span></motion.div>
+          {maybe && maybe.open !== plan.open && <Ghost at={maybe.open} text="Then open" short="Then" i={4} />}
         </div></div>
       {names.map((n, i) => {
-        const home = i + 1, to = plan.slots[i], moved = to < home, wait = order(n) * .11
+        const home = i + 1, to = plan.slots[i], moved = to < home, could = maybe && !moved && maybe.slots[i] < home ? maybe.slots[i] : null, wait = order(n) * .11
         const text = moved ? null : interrupted === n ? ['With staff', 'Staff'] : declined.includes(n) ? ['Keeps date', 'Kept'] : ['Booked', 'Booked']
         return (
           <div className="lane" role="row" key={n}><span role="rowheader">{n}</span>
-            <div className="cols" role="cell" aria-label={moved ? `${n}, booked ${day(home)}, ${verb.toLowerCase()} ${day(to)}, ${7 * (home - to)} days earlier` : `${n}, booked ${day(home)}, no change`}>
+            <div className="cols" role="cell" aria-label={moved ? `${n}, booked ${day(home)}, ${verb.toLowerCase()} ${day(to)}, ${7 * (home - to)} days earlier` : could !== null ? `${n}, booked ${day(home)}, possible ${day(could)} if everyone agrees` : `${n}, booked ${day(home)}, no change`}>
               {days.map(d => <i key={d} />)}
-              {n === 'Mina' && rideNote && !moved && <div className="slot" style={{ left: 0 }}><span className="blocked"><em className="long">{rideNote}</em><em className="short">Late</em></span></div>}
+              {could !== null && <Ghost at={could} text="Possible" short={`${7 * (home - could)} d`} days={7 * (home - could)} i={order2(n)} />}
+              {n === 'Mina' && rideNote && !moved && could === null && <div className="slot" style={{ left: 0 }}><span className="blocked"><em className="long">{rideNote}</em><em className="short">Late</em></span></div>}
               {moved && <motion.div className="slot past" style={{ left: at(home / 5) }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: wait + .2, duration: .2 }}><span>{done ? 'Before' : <><em className="long">Booked now</em><em className="short">Now</em></>}</span></motion.div>}
               {moved && home - to > 1 && <motion.div className="trail" style={{ left: `${(to + 1) * 20}%`, width: `${(home - to - 1) * 20}%` }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: wait + .3 }} />}
               <motion.div className="slot mover" initial={{ x: at(from.slots[i]) }} animate={{ x: at(to) }} transition={{ duration: .42, ease, delay: moved ? wait : 0 }}>
@@ -43,6 +46,8 @@ export function Board({ plan, done, hypothetical, declined, interrupted, rideNot
     </div>
   )
 }
+const Ghost = ({ at: slot, text, short, days, i }: { at: number; text: string; short: string; days?: number; i: number }) =>
+  <motion.div className="slot" style={{ left: at(slot / 5) }} initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: .3, ease, delay: i * .11 }}><span className="maybe"><em className="long">{text}</em>{days ? <small>{days} days</small> : <em className="short">{short}</em>}</span></motion.div>
 export const Totals = ({ plan, done }: { plan: Plan; done: boolean }) => (
   <dl className="totals"><div><dd>{plan.earlier} of 4</dd><dt>people earlier</dt></div><div><dd>{plan.waitDays}</dd><dt>days gained</dt></div><div><dd>{day(plan.open)}</dd><dt>{done ? 'now open' : 'open date'}</dt></div></dl>
 )

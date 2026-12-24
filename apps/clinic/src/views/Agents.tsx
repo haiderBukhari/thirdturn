@@ -9,7 +9,7 @@ import { Runtime } from './Runtime.tsx'
 import './insights.css'
 
 interface Node { id: string; key: string; name: string; partner?: Partner; reads: string; job: string; never: string[] }
-const nodes: Node[] = [
+export const nodes: Node[] = [
   { id: 'clinic_desk', key: 'clinic', name: 'Clinic assistant', reads: 'Reads the open date and receipts', job: 'Answers staff questions about the open date in plain words. It gets numbers from the plan reader, and can ask a partner one question after staff say yes.', never: ['Book, approve or confirm anything', 'Contact a partner without a staff yes', 'Send a name, a medical detail or anyone’s answer', 'Ask why someone said no'] },
   { id: 'plan_reader', key: 'plan', name: 'Plan reader', reads: 'Reads what the scheduling code worked out', job: 'Reads out who could move, and the least the clinic could ask for. The scheduling code does the calculation. The agent only reports it.', never: ['Work out a date or a count itself', 'Contact a partner', 'Change a booking'] },
   { id: 'ride_agent', key: 'mobility', partner: 'mobility', name: 'Mobility desk agent', reads: 'Reads its own ride offer', job: 'Tells the clinic what ride the dispatcher has offered: when it arrives, when it goes home and when the offer ends.', never: ['Book, change or cancel a ride', 'See the clinic’s schedule', 'Learn who the ride is for'] },
@@ -17,7 +17,7 @@ const nodes: Node[] = [
   { id: 'Language partner', key: 'language', partner: 'language', name: 'Interpretation agent', reads: 'Reads its own interpreter hours', job: 'Tells the clinic whether an interpreter is free on January 14 or January 21.', never: ['Book or change an interpreter', 'Learn who needs one', 'See the clinic’s schedule'] }
 ]
 /** The question a person would really ask, for each tool. */
-const asks: Record<string, string> = { read_case: 'What is in the way?', check_plans: 'Who could move now?', find_shift: 'What is the least we could ask for?', read_receipt: 'Has anything been booked?', read_ride_offer: 'What did the ride desk offer?', read_scan_window: 'Is the scanner free?', read_coverage: 'Is an interpreter free?' }
+export const asks: Record<string, string> = { read_case: 'What is in the way?', check_plans: 'Who could move now?', find_shift: 'What is the least we could ask for?', read_receipt: 'Has anything been booked?', read_ride_offer: 'What did the ride desk offer?', read_scan_window: 'Is the scanner free?', read_coverage: 'Is an interpreter free?' }
 const n = (v: unknown, one: string, many: string) => `${v} ${v === 1 ? one : many}`
 /** One plain sentence per result, made only from the fields the tool returned. */
 function say(tool: string, o: Reading): string {

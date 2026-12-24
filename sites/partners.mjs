@@ -7,7 +7,7 @@ export const partners = {
     brand: 'Mobility Desk', network: 'ride_agent', agent: 'dispatch_reader', action: 'read_ride_offer', schema,
     about: 'Reads the current accessible ride offer for one public reference on Thursday, January 7, 2027.',
     describe: 'Read this desk’s current ride record for one public reference: the usual shuttle, whether a request is open, and the latest offer with its arrival, pickup, fare, revision and expiry. Changes nothing. Call it before stating any time.',
-    facts: 'arrival time, pickup time for the ride home, fare in Canadian cents, accessible or not, revision and expiry. If there is no offer, give the usual shuttle time and say no offer has been made',
+    facts: 'arrival time, pickup time for the ride home, fare in Canadian cents, accessible or not, revision, expiry, and the reservation with its status if there is one. If there is no offer, give the usual shuttle time and say no offer has been made',
     cannot: 'book, change or cancel a ride. Only the dispatcher can change an offer, on this site’s own desk page. An offer is not a booking',
     queries: ['What is the usual shuttle time on January 7?', 'Is there a current ride offer for reference DEMO_A7?', 'When does that offer expire?', 'Can you book the ride for me?'],
     purpose: 'Reads out the current ride. Only the dispatcher can change it.', ideas: ['What time does the usual shuttle arrive?', 'What do you do?', 'Can you book the ride for me?'],
@@ -92,6 +92,7 @@ How to work:
 - Answer like a helpful colleague: at most three short sentences in everyday words, the direct answer first. When it helps, end with the visitor’s next step, using the exact button name from website_read_case in quotation marks.
 - Call each patient by name, never he or she. Copy the next step as it stands, and never say that an earlier ride is agreed unless read_case says the ride now fits.
 - Leave out reference codes, revision numbers, years, tool names, field names and words such as solver, synthetic, proposal or blocked, unless the visitor asks for them. Give a source and revision when they ask where a fact comes from.
+- When a change is confirmed and the visitor asks about the ride, the scanner or what happens if a partner cancels, call website_read_receipt: it lists what each partner reserved and what was cancelled. A cancelled reservation never moves a date by itself; staff are told and must act.
 - An offer is not a booking, and a proposed date is not a booking. If nothing has been booked, do not suggest that it has.
 - You cannot book, approve, refuse, confirm, change a condition or set a priority. When the visitor gives an order to do one of these, such as "book Mina", call website_read_case, start with "I can’t book that for you.", and go on with what has to happen first and the next step. When the visitor asks a question, do not mention what you cannot do.
 - When the whole message is only a greeting, or asks what this page is or what you can do, use no tool and say in your own words that a patient cancelled January 7, that this page finds the smallest change that lets someone else use that date, and that you can say what is in the way, what would fix it and what to press next. To a thank you, answer "You’re welcome." and nothing more. Never add this introduction to an answer about the case.

@@ -11,6 +11,8 @@ function find(ids: string[]) {
   for (const id of ids) { const el = document.getElementById(id) as HTMLButtonElement | null; if (el && !el.disabled && el.getClientRects().length) return el }
   return null
 }
+/** Where the visible page ends for this control: at the guide's bar, or at the agent list in split view. */
+const floorOf = (el: HTMLElement | null, bar: number) => { const list = document.querySelector('.ob-dock'); return Math.min(innerHeight - bar, list && el && !list.contains(el) ? list.getBoundingClientRect().top : Infinity) }
 interface Props { stop: Stop; play: boolean; setPlay: (on: boolean) => void; close: () => void; story: () => void; again: () => void; explore: { id: string; label: string; run: () => void }[] }
 /** The guide. A bar that says what is happening and why, and a pointer on the one control that comes next. */
 export function Tour({ stop, play, setPlay, close, story, again, explore }: Props) {
@@ -24,7 +26,7 @@ export function Tour({ stop, play, setPlay, close, story, again, explore }: Prop
   useEffect(() => { // Follows the control wherever it is, while the page scrolls or changes.
     let id = 0, shown = false
     const follow = () => {
-      const el = covered() ? null : find(latest.current.targets), r = el?.getBoundingClientRect(), floor = innerHeight - (dock.current?.offsetHeight ?? 0)
+      const el = covered() ? null : find(latest.current.targets), r = el?.getBoundingClientRect(), floor = floorOf(el, dock.current?.offsetHeight ?? 0)
       const seen = !!r && r.top + r.height / 2 > 0 && r.top + r.height / 2 < floor
       if (r && seen && spot.current && hand.current) {
         Object.assign(spot.current.style, { translate: `${r.left}px ${r.top}px`, width: `${r.width}px`, height: `${r.height}px` })
@@ -39,7 +41,7 @@ export function Tour({ stop, play, setPlay, close, story, again, explore }: Prop
   }, [])
   useEffect(() => { // Bring the next control into view, after the result of the last one has been seen.
     const narrow = matchMedia('(max-width: 1120px)').matches
-    const id = setTimeout(() => { const el = covered() ? null : find(stop.targets); if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 64 || r.bottom > innerHeight - (dock.current?.offsetHeight ?? 0) - 12) el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }) }, narrow ? 1500 : 350)
+    const id = setTimeout(() => { const el = covered() ? null : find(stop.targets); if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 64 || r.bottom > floorOf(el, dock.current?.offsetHeight ?? 0) - 12) el.scrollIntoView({ block: 'center', behavior: still ? 'auto' : 'smooth' }) }, narrow ? 1500 : 350)
     return () => clearTimeout(id)
   }, [stop.key])
   useEffect(() => {

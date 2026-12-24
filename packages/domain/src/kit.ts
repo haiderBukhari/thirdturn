@@ -1,9 +1,8 @@
-// The only door to the supplied engineering kit. Modules are imported unmodified,
-// so there is one solver and one copy of Open Slots (MIT, (c) 2026 ThirdTurn contributors).
+// The only door to the supplied engineering kit and to Open Slots (MIT, (c) 2026 ThirdTurn contributors). Both are imported
+// unmodified. The package in ThirdTurn-Open-Slots is the one in use, and a test keeps the kit's own copy identical to it.
 // @ts-ignore plain JavaScript module
 import * as cascade from '../../../ThirdTurn-Engineering-Kit/engine/cascade.mjs'
-// @ts-ignore plain JavaScript module
-import * as openSlots from '../../../ThirdTurn-Engineering-Kit/community/open-slots/open-slots.mjs'
+import * as openSlots from '../../../ThirdTurn-Open-Slots/open-slots.mjs'
 
 export type Person = 'Mina' | 'Bilal' | 'Jo' | 'Noor'
 export type Mode = 'direct' | 'greedy' | 'search'
@@ -18,5 +17,4 @@ export const names: Person[] = cascade.names
 export const edgesFor: (i?: EdgeInput) => number[][] = cascade.edgesFor
 export const solve: (edges: number[][], mode?: Mode, rank?: number[]) => Solution = cascade.solve
 export const smallestShift: (base?: EdgeInput, target?: number) => { delta: number; arrive: number; result: Solution } | null = cascade.smallestShift
-export const planChain: (i: { days: number[]; earlier: number[][]; declined?: number[] }) =>
-  { count: number; daysEarlier: number; open: number; moves: { from: number; to: number; daysEarlier: number }[] } = openSlots.planChain
+export const planChain = openSlots.planChain

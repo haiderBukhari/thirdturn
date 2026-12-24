@@ -68,6 +68,9 @@ DO $$ DECLARE s text; BEGIN
     EXECUTE format('CREATE TABLE IF NOT EXISTS %I.requests (scenario text PRIMARY KEY, body jsonb NOT NULL, since_revision int NOT NULL DEFAULT 0, closed boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(), expires_at timestamptz NOT NULL)', s);
     -- Facts are appended, never edited. The highest revision is current.
     EXECUTE format('CREATE TABLE IF NOT EXISTS %I.facts (scenario text NOT NULL REFERENCES %I.requests ON DELETE CASCADE, revision int NOT NULL, body jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY (scenario, revision))', s, s);
+    -- What this partner has promised the clinic. One operation is one reservation, however often it is asked for, and a request has one at a time.
+    EXECUTE format('CREATE TABLE IF NOT EXISTS %I.reservations (id text PRIMARY KEY, scenario text NOT NULL REFERENCES %I.requests ON DELETE CASCADE, operation text NOT NULL, revision int NOT NULL, items text[] NOT NULL, status text NOT NULL CHECK (status IN (''reserved'', ''released'', ''cancelled'')), created_at timestamptz NOT NULL DEFAULT now(), UNIQUE (scenario, operation))', s, s);
+    EXECUTE format('CREATE UNIQUE INDEX IF NOT EXISTS one_active_reservation ON %I.reservations (scenario) WHERE status = ''reserved''', s);
     EXECUTE format('CREATE TABLE IF NOT EXISTS %I.invites (token_hash text PRIMARY KEY, code_hash text NOT NULL UNIQUE, scenario text NOT NULL REFERENCES %I.requests ON DELETE CASCADE, expires_at timestamptz NOT NULL, used_at timestamptz)', s, s);
     EXECUTE format('CREATE TABLE IF NOT EXISTS %I.sessions (token_hash text PRIMARY KEY, scenario text NOT NULL REFERENCES %I.requests ON DELETE CASCADE, expires_at timestamptz NOT NULL)', s, s);
   END LOOP;

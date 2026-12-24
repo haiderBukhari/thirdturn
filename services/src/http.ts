@@ -1,8 +1,9 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { secret, secure, type Site } from './config.ts'
 
-export class HttpError extends Error { status: number; constructor(status: number, code: string) { super(code); this.status = status } }
+export class HttpError extends Error { status: number; /** What was tried before it failed. */ hops?: Hop[]; constructor(status: number, code: string) { super(code); this.status = status } }
 export interface Ctx { req: IncomingMessage; res: ServerResponse; url: URL; body: Record<string, unknown>; raw: string; bytes: Buffer<ArrayBuffer>; ip: string }
 export type Handler = (c: Ctx, ...params: string[]) => Promise<unknown>
 export type Routes = [method: string, path: RegExp, handler: Handler, bytes?: number][]
@@ -45,9 +46,18 @@ export function limit(key: string, max: number, now = Date.now()) {
 /** For guesses: only failures count, and once there are too many, even a right answer waits. */
 export const blocked = (key: string, max: number, now = Date.now()) => { const h = hits.get(key); if (h && h.until >= now && h.n >= max) throw new HttpError(429, 'TOO_MANY') }
 
+/** Requests one server made to another while answering a page, so staff can see exactly what was asked and what came back. */
+export interface Hop { to: Site; origin: string; method: string; path: string; ms: number; ok: boolean; at: number; signed: boolean; sent?: unknown; got?: unknown }
+export const hops = new AsyncLocalStorage<Hop[]>()
+export async function timed<T>(h: Omit<Hop, 'ms' | 'ok' | 'at' | 'got'>, got: (v: T) => unknown, f: () => Promise<T>): Promise<T> {
+  const at = Date.now(), t = performance.now(), add = (ok: boolean, v?: unknown) => hops.getStore()?.push({ ...h, at, ms: performance.now() - t, ok, got: v })
+  try { const v = await f(); add(true, got(v)); return v } catch (e) { add(false); throw e }
+}
+
 const mac = (to: Site, time: string, path: string, raw: string) => createHmac('sha256', secret).update([to, time, path, raw].join('\n')).digest()
 /** A signed call between two of our own services. Never carries a model key or anything about a person. */
-export async function call(to: Site, origin: string, path: string, body: unknown): Promise<Record<string, unknown>> {
+export const call = (to: Site, origin: string, path: string, body: unknown) => timed({ to, origin, method: 'POST', path, signed: true, sent: body }, v => path === '/api/invites' ? undefined : v, () => post(to, origin, path, body)) // A one-time code is never copied.
+async function post(to: Site, origin: string, path: string, body: unknown): Promise<Record<string, unknown>> {
   const raw = JSON.stringify(body), time = String(Date.now())
   let r: Response
   try {

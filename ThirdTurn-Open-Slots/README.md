@@ -2,13 +2,16 @@
 
 A dependency-free JavaScript library for the browser and Node.js. Given one cancellation and a set of permitted earlier dates, find the chain that helps the most people. The caller supplies eligibility, timing, accessibility and permission rules. No names, API keys or network access are required.
 
+**[Try it in your browser](https://thirdturn.vercel.app/open-slots)** · [API](API.md) · [Example tables](examples)
+
 ## Try it
 
 Run from this directory with Node.js 22 or later.
 
 ```sh
 node examples.mjs
-node --test open-slots.test.mjs
+node --test
+node bench.mjs
 ```
 
 ## Use it in another project
@@ -25,6 +28,8 @@ console.log(proposal.count, proposal.daysEarlier, proposal.open) // 3 28 4
 
 The first date is empty. Each later date has exactly one occupant. Slots use zero-based indices. In the example, occupant 1 is booked on day 7. The first row [0] says that occupant 1 could take slot 0. Occupant 2 declines, so the search leaves their day 14 booking alone. Occupant 3 can move to either slot 1 or 2. The proposed moves are 1 to 0, 3 to 1, then 4 to 3. Each move exposes the next vacancy.
 
+To start from a spreadsheet, save it as CSV and use `parseCsv`, described in [API.md](API.md).
+
 See examples.mjs for a workshop repair queue and university interview dates as well as the clinic. Dates are strictly increasing integer day offsets, with one slot per date and a maximum of 5,000 occupied dates per call. Use individual calendars for separate capacity pools. Do not treat independent pools as independent if they share resources.
 
 ## How it works
@@ -37,6 +42,6 @@ The output is only a proposal. Do not send offers or move records without author
 
 ## Verification
 
-The suite checks 1,024 four-person graphs with 16 sets of declined slots each against a separate assignment enumeration. It also exercises irregular dates, invalid inputs and a 5,000-link synthetic chain. These are software tests, not real service outcomes.
+The suite checks 1,024 four-person graphs with 16 sets of declined slots each against a separate assignment enumeration. It also exercises irregular dates, invalid inputs and a 5,000-link synthetic chain. The CSV reader has its own tests for wrong dates, later dates, repeated dates and open quotes. These are software tests, not real service outcomes.
 
 MIT license. See LICENSE.

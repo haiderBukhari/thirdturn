@@ -21,7 +21,7 @@ for (const look of ['light', 'dark']) test(`no WCAG A or AA problem found by axe
   const staff = await person(sys.browser, errors, undefined), other = await person(sys.browser, errors, { width: 390, height: 844 }), bad = []
   for (const p of [staff, other]) await p.context().addInitScript(l => { const set = () => { if (document.documentElement) document.documentElement.dataset.look = l }; set(); addEventListener('DOMContentLoaded', set); try { localStorage.setItem('tt-look', l) } catch {} }, look)
   await staff.goto(origins.clinic + '/app'); await heading(staff, 'January 7 is open')
-  for (const v of views) { await click(staff, 'view-' + v); bad.push(...await audit(staff, v)) }
+  for (const v of views) { if (!await staff.locator('#view-' + v).count()) await click(staff, 'advanced'); await click(staff, 'view-' + v); bad.push(...await audit(staff, v)) }
   await click(staff, 'view-openings'); await desk(staff); await pair(staff, other); bad.push(...await audit(staff, 'pairing'), ...await audit(other, 'dispatcher'))
   await click(other, 'offer-530'); await heading(staff, 'Four people'); bad.push(...await audit(staff, 'voting'))
   await click(staff, 'open-Mina'); await heading(staff, 'Would you like'); bad.push(...await audit(staff, 'patient'))
@@ -37,7 +37,7 @@ test('nothing scrolls sideways at 360 pixels', { timeout: 60_000 }, async () => 
   const p = await person(sys.browser, errors, { width: 360, height: 740 }), wide = []
   const measure = async w => { const x = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (x > 0) wide.push(`${w} +${x}`) }
   await p.goto(origins.clinic + '/app'); await heading(p, 'January 7 is open')
-  for (const v of views) { await click(p, 'menu', 'view-' + v); await p.waitForTimeout(150); await measure(v) }
+  for (const v of views) { await click(p, 'menu'); if (!await p.locator('#view-' + v).count()) await click(p, 'advanced'); await click(p, 'view-' + v); await p.waitForTimeout(150); await measure(v) }
   await click(p, 'menu', 'view-openings'); await desk(p); await click(p, 'make-code'); await p.locator('.qr').waitFor(); await measure('pairing')
   await click(p, 'ask'); await p.waitForTimeout(200); await measure('assistant')
   for (const s of ['mobility', 'imaging', 'language']) { await p.goto(origins[s]); await measure(s); await p.goto(origins[s] + '/join'); await measure(s + ' join') }

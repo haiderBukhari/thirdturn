@@ -73,7 +73,7 @@ function request() {
   const steps = [
     [0, 1, 'Find the smallest change'], [1, 0, '10 minutes. May I ask?', 'q'], [0, 1, 'Yes, ask once', 'yes'], [1, 2, 'One question, no names'],
     [3, 2, 'Offers 08:50', 'yes'], [2, 1, 'Notice: something changed'], [1, 2, 'Reads it at the source'], [1, 4, 'Each person sees only their own two dates'],
-    [4, 1, 'Yes or no, for this revision only', 'yes'], [0, 1, 'Confirm once', 'yes'], [1, 0, 'One receipt']
+    [4, 1, 'Yes or no, for this revision only', 'yes'], [0, 1, 'Confirm once', 'yes'], [1, 2, 'Reserve exactly this offer'], [2, 1, 'Reserved'], [1, 0, 'One receipt']
   ]
   let s = mark(24, 22) + text(62, 42, 'How one question travels, and where people decide', 't')
   const top = 72, first = 152, gap = 45, bottom = first + steps.length * gap

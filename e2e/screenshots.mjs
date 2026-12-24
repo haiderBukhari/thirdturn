@@ -8,6 +8,8 @@ await click(staff, 'find', 'review'); await shot(staff, '2-permission'); await c
 await pair(staff, phone); await click(phone, 'offer-530'); await heading(staff, 'Four people'); await shot(phone, '3-dispatcher-phone')
 await click(staff, 'open-Bilal', 'decline', 'back-desk'); await heading(staff, 'Bilal stays put'); await shot(staff, '4-after-a-refusal')
 for (const n of ['Mina', 'Jo', 'Noor']) { await click(staff, 'open-' + n, 'accept'); await heading(staff, 'You said yes'); await click(staff, 'back-desk') }
-await click(staff, 'confirm'); await heading(staff, 'Three visits moved earlier'); await shot(staff, '5-receipt')
+await click(staff, 'confirm'); await heading(staff, 'Three people. Twenty-eight fewer days'); await shot(staff, '5-receipt')
+await click(phone, 'withdraw', 'withdraw-yes'); await staff.locator('#rebook, #handled').first().waitFor(); await shot(staff, '9-ride-withdrawn'); await click(staff, 'mode-split'); await shot(staff, '10-what-really-ran'); await click(staff, 'mode-clinic', 'advanced')
 await click(staff, 'view-sameday'); await click(staff, 'sd-pick-paid').catch(() => {}); await shot(staff, '7-same-day'); await click(staff, 'view-region'); await shot(staff, '8-outage-drill')
-console.log('9 screenshots, page errors:', errors.length); await sys.close()
+await staff.goto(origins.clinic + '/open-slots'); await staff.locator('.os-result').waitFor(); await shot(staff, '11-open-slots')
+console.log('12 screenshots, page errors:', errors.length); await sys.close()

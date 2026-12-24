@@ -1,13 +1,14 @@
 import { motion } from 'motion/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { names, type Person } from '@thirdturn/domain/kit.ts'
-import { CUTOFF, clockLabel, hhmm, rideRequest } from '@thirdturn/domain/fixture.ts'
+import { CUTOFF, cad, clockLabel, hhmm, rideRequest } from '@thirdturn/domain/fixture.ts'
 import { checks, edges, plan as planOf, smallestChange, sweep, type Plan, type Hold } from '@thirdturn/domain/schedule.ts'
 import { inputs, phase, type Phase, type Room } from '@thirdturn/domain/room.ts'
 import { Chip, Facts, Panel, Section, Tick, day, ease, list, word, type Tone } from '@thirdturn/ui/ui.tsx'
 import { Arrivals, Board } from './Board.tsx'
 import { Dispatch } from './Dispatch.tsx'
 import { Pair } from './Pair.tsx'
+import { Bookings, Lost, Outcome, lostTitle, useRecovery } from './Recovery.tsx'
 import type { Live } from '../desk.ts'
 import type { Go, Send } from '../App.tsx'
 
@@ -15,11 +16,13 @@ interface Props { room: Room; now: number; send: Send; go: Go; left: string; liv
 const status: Record<Phase, [string, Tone, number]> = {
   blocked: ['Blocked', 'warn', 0], found: ['Change found', 'accent', 0], consent: ['Needs permission', 'accent', 1], denied: ['Contact refused', '', 1],
   waiting: ['Waiting for partner', 'accent', 2], unavailable: ['No ride', 'warn', 2], short: ['Does not fit', 'warn', 2], expired: ['Offer expired', 'warn', 2],
-  voting: ['Waiting for answers', 'accent', 3], ready: ['Ready to confirm', 'ok', 4], whatif: ['What-if', '', 0], unknown: ['Outcome unknown', 'warn', 4], done: ['Confirmed', 'ok', 5]
+  voting: ['Waiting for answers', 'accent', 3], ready: ['Ready to confirm', 'ok', 4], whatif: ['What-if', '', 0], unknown: ['Outcome unknown', 'warn', 4], done: ['Confirmed', 'ok', 5], disrupted: ['Needs staff', 'warn', 5]
 }
 const steps = ['Check', 'Permission', 'Partner reply', 'Patient answers', 'Staff confirmation']
-export const statusOf = (r: Room, now: number) => status[phase(r, now)]
+export const statusOf = (r: Room, now: number): [string, Tone, number] => { const ph = phase(r, now); return ph === 'short' && scanOff(r) ? ['Paused', 'warn', 2] : status[ph] }
 
+const dayWords: Record<number, string> = { 7: 'Seven', 14: 'Fourteen', 21: 'Twenty-one', 28: 'Twenty-eight' }
+const scanOff = (r: Room) => !r.facts.scanner7 && !r.receipt
 function headline(ph: Phase, r: Room, p: Plan, arrive: number, delta: number | null, best: number): [string, string] {
   const safe = 'Every current booking stays as it is.'
   const late = arrive - CUTOFF
@@ -32,7 +35,7 @@ function headline(ph: Phase, r: Room, p: Plan, arrive: number, delta: number | n
     case 'waiting': return ['The question is with the dispatcher.', `Can the shuttle arrive by 08:50? ${safe}`]
     case 'unavailable': return ['No earlier ride today.', `The dispatcher said no, so the opening stays unused. ${safe}`]
     case 'expired': return ['The ride offer ran out.', `An old offer cannot be used. Ask again for a fresh one. ${safe}`]
-    case 'short': return late > 0 ? [`${late === 1 ? 'One minute' : `${late} minutes`} late. Still nobody.`, `${hhmm(arrive)} misses the 08:50 check-in, so the whole chain stays shut. ${safe}`]
+    case 'short': return scanOff(r) && late <= 0 ? ['The scanner is offline. The plan is paused.', `The ride still fits, but January 7 needs a scan first. ${safe}`] : late > 0 ? [`${late === 1 ? 'One minute' : `${late} minutes`} late. Still nobody.`, `${hhmm(arrive)} misses the 08:50 check-in, so the whole chain stays shut. ${safe}`]
       : r.declines.includes('Mina') ? ['Mina keeps January 14.', `Only Mina is cleared for January 7, so the date stays open. Nobody asked why. ${safe}`]
       : r.holds?.some(h => h.who === 'Mina' && h.to === 0) ? r.holds.some(h => h.who === 'Mina' && h.what === 'date') ? ['Mina cannot come on January 7.', `Mina is the only person cleared for it, so the date stays open. ${safe}`] : ['Mina asked for a check first.', `January 7 waits until staff sort out one detail for Mina. ${safe}`]
       : ['The ride fits. Nobody can move.', `Another condition blocks January 7. ${safe}`]
@@ -43,19 +46,25 @@ function headline(ph: Phase, r: Room, p: Plan, arrive: number, delta: number | n
     case 'ready': return ['Everyone affected said yes.', 'The clinic makes the final decision. Bookings change only when staff confirm.']
     case 'whatif': return [p.earlier ? `What if? ${word(p.earlier)} ${p.earlier === 1 ? 'person' : 'people'} could move.` : 'What if? Nobody could move.', `A test at ${hhmm(arrive)}. No provider was contacted and it cannot be approved.`]
     case 'unknown': return ['The reply was lost.', 'We do not know yet whether the change was applied. Look up the receipt. Do not send it again.']
-    case 'done': return [`${word(p.earlier)} ${p.earlier === 1 ? 'visit' : 'visits'} moved earlier.`, `Confirmed in this simulation. ${day(p.open)} is now the open date.`]
+    case 'disrupted': { const l = lostTitle(r); return [`${l.who}’s ${l.what} was cancelled.`, `${l.who}’s date has not changed and the receipt still stands. Staff need to arrange the ${l.what} again.`] }
+    case 'done': return [`${word(p.earlier)} ${p.earlier === 1 ? 'person' : 'people'}. ${dayWords[p.waitDays] ?? p.waitDays} fewer days of waiting.`, `${day(p.open).replace('Jan', 'January').replace('Feb', 'February')} is now available for another patient. Confirmed in this simulation.`]
   }
 }
 
+/** One line that always says where the schedule stands. */
+const boardNote = (ph: Phase, r: Room, p: Plan, fits: boolean): string => ({
+  blocked: 'Waiting for a feasible option', found: fits ? 'Preview available, awaiting partner' : 'No ride time would help', consent: 'Awaiting staff permission', denied: 'Nothing was sent', waiting: 'Waiting for dispatcher',
+  unavailable: 'No earlier ride offered', short: scanOff(r) ? 'Paused, every booking is safe' : 'No change is possible with this', expired: 'Paused, the offer ran out', voting: r.votes.length ? `${r.votes.length} of ${p.earlier} approvals received` : 'Proposed schedule', ready: `${p.earlier} of ${p.earlier} approvals received`,
+  whatif: 'A test, cannot be approved', unknown: 'Checking the record', done: 'Schedule confirmed', disrupted: 'Dates stand, one service needs staff' } satisfies Record<Phase, string>)[ph]
 type Cell = [text: string, note: string, state: '' | 'bad' | 'on' | 'ok']
 /** The whole case in one line: what is wrong, what would fix it, and what that gives people. */
 function Case({ ph, room, plan, arrive, late, hit, rideOnly }: { ph: Phase; room: Room; plan: Plan; arrive: number; late: number; hit: ReturnType<typeof smallestChange>; rideOnly: boolean }) {
   const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`, asked = room.provider.asked
-  const problem: Cell = late > 0 ? [`Shuttle arrives ${hhmm(arrive)}`, `Check-in closes 08:50, so it is ${late} ${late === 1 ? 'minute' : 'minutes'} late`, 'bad'] : ph === 'expired' ? ['The ride offer ran out', 'An old offer is never used', 'bad'] : !plan.earlier && ph !== 'done' ? ['Something else is in the way', 'The ride itself fits', 'bad'] : [`Shuttle arrives ${hhmm(arrive)}`, 'In time for check-in at 08:50', 'ok']
+  const problem: Cell = late > 0 ? [`Shuttle arrives ${hhmm(arrive)}`, `Check-in closes 08:50, so it is ${late} ${late === 1 ? 'minute' : 'minutes'} late`, 'bad'] : ph === 'expired' ? ['The ride offer ran out', 'An old offer is never used', 'bad'] : !plan.earlier && ph !== 'done' ? scanOff(room) ? ['Scanner offline', 'The ride itself fits', 'bad'] : ['Something else is in the way', 'The ride itself fits', 'bad'] : [`Shuttle arrives ${hhmm(arrive)}`, 'In time for check-in at 08:50', 'ok']
   const fix: Cell = ph === 'blocked' ? ['Not worked out yet', rideOnly ? 'Press “Find the smallest change”' : 'Check the conditions first', ''] : !hit && !room.seen ? ['No earlier ride would help', 'Another condition has to change', 'bad']
-    : ph === 'unavailable' ? ['No earlier ride', 'The ride desk said no', 'bad'] : room.seen ? [`Ride desk offered ${room.seen.arrive}`, late > 0 ? 'Not enough. It can still change' : ph === 'expired' ? 'Ask for a fresh offer' : 'An offer, not a booking', late > 0 || ph === 'expired' ? 'bad' : 'ok']
+    : ph === 'unavailable' ? ['No earlier ride', 'The ride desk said no', 'bad'] : room.seen ? [`Ride desk offered ${room.seen.arrive}`, late > 0 ? 'Not enough. It can still change' : ph === 'expired' ? 'Ask for a fresh offer' : room.receipt ? 'Accepted when staff confirmed' : 'An offer, not reserved yet', late > 0 || ph === 'expired' ? 'bad' : 'ok']
     : [`Arrive ${hit?.delta ?? 10} minutes earlier`, asked && ph === 'waiting' ? 'Asked. Waiting for the ride desk' : ph === 'denied' ? 'You chose not to ask' : 'The smallest change that helps', 'on']
-  const result: Cell = ph === 'done' ? [`${people(plan.earlier)} moved`, `${plan.waitDays} days of waiting gone`, 'ok'] : plan.earlier ? [`${people(plan.earlier)}, ${plan.waitDays} days sooner`, ph === 'whatif' ? 'Only a test' : `${room.votes.length} of ${plan.earlier} said yes so far`, 'on']
+  const result: Cell = room.receipt && !room.unknown ? [`${people(plan.earlier)} moved`, `${plan.waitDays} days of waiting gone`, 'ok'] : plan.earlier ? [`${people(plan.earlier)}, ${plan.waitDays} days sooner`, ph === 'whatif' ? 'Only a test' : `${room.votes.length} of ${plan.earlier} said yes so far`, 'on']
     : ph !== 'blocked' && hit && !room.seen && ph !== 'unavailable' ? [`${people(hit.plan.earlier)}, ${hit.plan.waitDays} days sooner`, 'If the ride desk agrees', 'on'] : ['Nobody can move yet', 'Four people keep waiting', '']
   return <ol className="case">{([['Problem', problem], ['Fix', fix], ['Result', result]] as [string, Cell][]).map(([k, [a, b, tone]]) => <li key={k} className={tone}><span>{k}</span><motion.p key={a + b} initial={{ opacity: .2 }} animate={{ opacity: 1 }} transition={{ duration: .3 }}><b>{a}</b>{b}</motion.p></li>)}</ol>
 }
@@ -94,6 +103,7 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
   const failing = evidence.filter(c => !c.ok).length
   const holds = room.receipt ? [] : room.holds ?? [], mina = holds.find(h => h.who === 'Mina' && h.to === 0), alone = ph === 'short' && !!mina && evidence.every(c => c.ok)
   const sorted = (h: Hold) => send({ type: 'settle', who: h.who, to: h.to })
+  const rescue = useRecovery(room, now, send, go, live, reset)
   switch (ph) {
     case 'blocked':
       h2 = failing === 1 ? 'One thing does not fit' : `${word(failing)} things do not fit`
@@ -135,6 +145,7 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
         h2 = `Check Mina’s ${mina!.what}`; body = <><p>Mina says the {mina!.what} for January 7 is not right. Nobody asked for details here, so call Mina first. January 14 stays booked meanwhile.</p><p className="quiet">In this demo, pressing the button stands in for that call. Mina is then asked again.</p></>
         actions = cta('settle-Mina', 'Mark as sorted', () => sorted(mina!)); break
       }
+      if (ph === 'short' && rescue && evidence.find(c => c.id === 'ride')!.ok) { ({ h2, body, actions } = rescue); break }
       h2 = ph === 'unavailable' ? 'The dispatcher has no earlier ride' : failing && !evidence.find(c => c.id === 'ride')!.ok ? `${hhmm(inp.arrive)} does not make it` : 'Something else is in the way'
       body = <>{ph === 'short' && <Checks rows={evidence.filter(c => !c.ok)} />}{device}<p className="quiet">The dispatcher can still change the reply.</p></>; break
     case 'expired':
@@ -150,6 +161,7 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
             <button id={`open-${g.person}`} aria-label={`Open ${g.person}’s private view`} onClick={() => go('patient', g.person)}>Open</button></li>) })}
           {room.declines.map(d => <li key={d} className="stay"><b>{d}</b><span>Stays on {day(names.indexOf(d) + 1)}</span><Chip>Protected</Chip></li>)}</ul>
         {room.voided.some(v => plan.gains.some(g => g.person === v)) && <p className="flag">The proposal changed, so earlier answers were cleared.</p>}
+        {room.backup?.state === 'used' && <p className="offer">Backup scanner, {cad(room.backup.feeCents)}, paid by the clinic. Reserved when staff confirm.</p>}
         <p className="offer">Offer Q7, version {room.seen!.revision}, arrives {room.seen!.arrive}. {left} <button id="toggle-phone" className="text" aria-expanded={phone} onClick={() => setPhone(v => !v)}>{phone ? 'Hide' : 'Show'} the partner’s reply</button></p>
         {phone && device}</>
       actions = ph === 'ready' ? cta('confirm', `Confirm ${plan.earlier} date ${plan.earlier === 1 ? 'change' : 'changes'}`, () => send({ type: 'confirm', id: opId, rev: room.rev, staff: true }))
@@ -163,34 +175,44 @@ export function Opening({ room, now, send, go, left, live, openConditions, reset
     case 'done': {
       const rc = room.receipt!
       h2 = 'Clinic receipt'
-      body = <><div className="receipt"><Facts rows={[['Operation', rc.id], ['Revision', rc.rev], ['Recorded', `${clockLabel(rc.at)} Toronto`], ['Applied', `${room.writes} time`]]} />
-        <ul className="moves">{rc.gains.map(g => <li key={g.person}><b>{g.person}</b><span>{day(g.from)} to {day(g.to)}</span><em>{g.days} days</em></li>)}
-          {names.filter(n => !rc.gains.some(g => g.person === n)).map(n => <li key={n} className="stay"><b>{n}</b><span>Stays on {day(names.indexOf(n) + 1)}</span><em>No change</em></li>)}</ul></div>
-        <p className="quiet">Synthetic clinic change. The ride was offered, not booked.</p>
+      body = <><div className="receipt"><Facts rows={[['Operation', rc.id], ['Revision', rc.rev], ['Recorded', `${clockLabel(rc.at)} Toronto`], ['Applied', `${room.writes} time`], ['Consent', `${rc.gains.length} of ${rc.gains.length} said yes to revision ${rc.rev}`]]} />
+        </div>
+        {!!room.bookings?.length && <><h3>Reserved with partners</h3><Bookings room={room} /></>}
+        <p className="quiet">Synthetic clinic change. A partner can still cancel at its own desk, and staff are told at once. <button id="toggle-phone" className="text" aria-expanded={phone} onClick={() => setPhone(v => !v)}>{phone ? 'Hide' : 'Show'} the ride desk</button></p>
+        {phone && device}
         <p className="links"><button id="again" className="text" onClick={() => send({ type: 'confirm', id: rc.id, rev: rc.rev, staff: true })}>Send the same confirmation again</button>
         <button id="lookup" className="text" onClick={() => send({ type: 'lookup' })}>Look up the receipt</button></p></>
-      actions = cta('restart', 'Start over', reset)
+      actions = cta('restart', 'Start over', reset); break
+    }
+    case 'disrupted': {
+      const { who, what, b } = lostTitle(room)
+      h2 = `Arrange ${who}’s ${what} again`
+      body = <><Lost room={room} />
+        {b.again ? <p className="flag info"><b>The desk has a new reply that fits.</b> Reserve it to complete {who}’s visit. Nobody else is affected.</p> : <p>Ask the desk for another answer, or arrange it another way and record that here.</p>}
+        <Bookings room={room} />{b.partner === 'mobility' || !live ? device : <Pair partner={b.partner} room={room} live={live} now={now} />}
+        <p className="quiet">Receipt {room.receipt!.id} is kept as it was. It records what was agreed, not what holds now.</p></>
+      actions = <><button id="handled" onClick={() => send({ type: 'handled', partner: b.partner })}>Arranged another way</button>{b.again && cta('rebook', 'Reserve the new reply', () => send({ type: 'rebook', partner: b.partner }))}</>
     }
   }
-  const cut = room.facts.interrupted, [label, tone, at] = alone && mina!.what !== 'date' ? ['Needs a check', 'warn', 3] as const : status[ph]
+  const cut = room.facts.interrupted, [label, tone, at] = alone && mina!.what !== 'date' ? ['Needs a check', 'warn', 3] as const : statusOf(room, now)
   const ride = evidence.find(c => c.id === 'ride')!
   return (
     <div className="split">
       <div className="work">
         <header className="head"><div><h1>{/[.?] /.test(title) ? title : title.replace(/\.$/, "")}</h1><p>{sub}</p></div><Chip tone={tone}>{label}</Chip></header>
         <p className="sr" role="status">{title} {sub}</p>
-        <Case ph={ph} room={room} plan={plan} arrive={inp.arrive} late={inp.arrive - CUTOFF} hit={hit} rideOnly={failing === 1 && inp.arrive > CUTOFF} />
-        <Section title="Who is booked when" note={ph === 'done' ? 'Confirmed in this simulation' : ph === 'whatif' ? 'A test, cannot be approved' : plan.earlier ? 'Proposed, not booked' : 'No change possible yet'}>
-          <div ref={board}><Board plan={plan} done={ph === 'done'} hypothetical={ph === 'whatif'} declined={room.declines} interrupted={cut} rideNote={ride.ok ? null : inp.fresh ? 'Ride is late' : 'Offer expired'} /></div>
+        {room.receipt && !room.unknown ? <Outcome room={room} /> : <Case ph={ph} room={room} plan={plan} arrive={inp.arrive} late={inp.arrive - CUTOFF} hit={hit} rideOnly={failing === 1 && inp.arrive > CUTOFF} />}
+        <Section title="Who is booked when" note={boardNote(ph, room, plan, !!hit)}>
+          <div ref={board}><Board plan={plan} maybe={['found', 'consent', 'waiting'].includes(ph) ? hit?.plan : null} done={!!room.receipt && !room.unknown} hypothetical={ph === 'whatif'} declined={room.declines} interrupted={cut} rideNote={ride.ok ? null : inp.fresh ? 'Ride is late' : 'Offer expired'} /></div>
         </Section>
-        <Section title="How early must the shuttle be?" note={room.step !== 'blocked' || inp.source !== 'usual' ? 'Taller means more people could move' : undefined}>
-          <Arrivals arrive={inp.arrive} fresh={inp.fresh} source={inp.source} rows={rows} shown={room.step !== 'blocked' || inp.source !== 'usual'} /></Section>
+        {!(room.receipt && !room.unknown) && <Section title="How early must the shuttle be?" note={room.step !== 'blocked' || inp.source !== 'usual' ? 'Taller means more people could move' : undefined}>
+          <Arrivals arrive={inp.arrive} fresh={inp.fresh} source={inp.source} rows={rows} shown={room.step !== 'blocked' || inp.source !== 'usual'} /></Section>}
       </div>
       <Panel note={room.unknown ? 'Outcome unknown' : ph === 'consent' ? '' : room.receipt ? `${room.receipt.gains.length} bookings changed` : 'No bookings changed'} actions={actions}>
         <motion.div className="pin" key={ph + room.rev * Number(ph === 'voting' && !!room.before)} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .18, ease }}>
           {ph !== 'whatif' && <p className="stage"><span aria-hidden="true">{steps.map((s, i) => <i key={s} className={i < at ? 'past' : i === at ? 'now' : ''} />)}</span>{at < steps.length ? `Step ${at + 1} of ${steps.length}: ${steps[at]}` : 'All steps done'}</p>}
           <h2 ref={head} tabIndex={-1}>{h2}</h2>
-          {cut && ph !== 'done' && <p className="flag"><b>Service interrupted.</b> {cut}’s {day(names.indexOf(cut) + 1)} booking lost a service. It is in the staff review queue and outside the optional chain.</p>}
+          {cut && !room.receipt && <p className="flag"><b>Service interrupted.</b> {cut}’s {day(names.indexOf(cut) + 1)} booking lost a service. It is in the staff review queue and outside the optional chain.</p>}
           {!alone && holds.map(h => <p key={h.who + h.to} className="flag">{h.what === 'date' ? <><b>{h.who} cannot come on {day(h.to)}.</b> That date is out of the plan for {h.who}.</> : <><b>{h.who} asked for a check.</b> The {h.what} for {day(h.to)} is not right, so that date waits. <button id={`settle-${h.who}`} className="text" onClick={() => sorted(h)}>Mark as sorted</button></>}</p>)}
           {body}
         </motion.div>

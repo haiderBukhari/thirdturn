@@ -5,6 +5,9 @@ export const CLOCK_START = Date.parse('2027-01-04T15:00:00Z') // 10:00 in Toront
 export const OFFER_LIFETIME = 10 * 60_000
 export const USUAL_ARRIVAL = 540 // 09:00
 export const CUTOFF = 530 // 08:50, ten minutes before the 09:00 scan
+/** What the imaging desk charges the clinic for its second scanner. Invented, like every other number here. */
+export const BACKUP_FEE_CENTS = 1800
+export const cad = (cents: number) => `CAD ${cents / 100}`
 export const DAY_OFFSETS = [0, 7, 14, 21, 28]
 
 export const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))

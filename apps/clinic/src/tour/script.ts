@@ -38,6 +38,9 @@ export function stopFor(room: Room, now: number, view: string, who: Person, live
       ? s(3, 'The ride desk is a separate website', 'Open it in a new tab and offer 08:51 first. Then come back here. This page updates by itself.', desk, 'Open the dispatcher', { yours: 'Only the ride desk can answer, so this step is yours.' })
       : s(3, 'Now you are the ride desk', 'Only this desk can change the shuttle. Offer 08:51 first, to see that being one minute late still helps nobody.', ['offer-531'], 'Offer 08:51')
     case 'short': case 'unavailable':
+      if (ph === 'short' && !room.facts.scanner7 && plan.earlier === 0 && room.seen && room.seen.arrive <= '08:50') return room.backup?.state === 'offered'
+        ? s(3, 'Imaging has a second scanner', 'It costs the clinic CAD 18 and no patient pays. If staff choose it, everyone is asked again.', ['use-backup'], 'Use the backup scanner')
+        : s(3, 'The scanner went offline', 'Every booking is safe and the plan is paused. Compare the ways out, then ask imaging about its second scanner.', ['ask-backup', 'allow-backup', 'keep-all'], 'Ask about the backup', live ? { yours: 'A new question needs your permission.' } : {})
       if (room.declines.includes('Mina')) return s(4, 'Mina said no, so the opening ends here', 'Only Mina was cleared for January 7. Every booking stays as it was. Start over to try another way.', ['restart'], 'Start over')
       if (room.seen && room.holds?.some(h => h.who === 'Mina' && h.to === 0)) return room.holds.some(h => h.who === 'Mina' && h.what === 'date')
         ? s(4, 'That date does not work for Mina', 'Only Mina was cleared for January 7. Every booking stays as it was. Start over to try another way.', ['restart'], 'Start over')
@@ -53,6 +56,7 @@ export function stopFor(room: Room, now: number, view: string, who: Person, live
     case 'ready': return s(5, 'Everyone said yes', 'Staff make the final decision. One press changes every date together, or none of them.', ['confirm'], 'Confirm')
     case 'whatif': return s(1, 'You are testing an idea', 'A what-if contacts nobody and cannot be approved. Clear it to go on.', ['clear-whatif'], 'Clear the what-if')
     case 'unknown': return s(5, 'The reply was lost', 'Never send a change twice to be sure. Read the receipt instead.', ['lookup'], 'Look up the receipt')
+    case 'disrupted': return s(5, 'A partner took something back', 'The dates stand and the receipt is history, but a booked visit now misses a service. Staff reserve a new reply, or arrange it another way.', ['rebook', 'handled'], room.bookings?.some(b => b.again) ? 'Reserve the new reply' : 'Arranged another way')
     case 'done': return room.log.some(e => e.what === 'Repeated the same confirmation')
       ? s(5, `Done. ${word(plan.earlier)} people come sooner, ${plan.waitDays} days of waiting gone`, 'Confirmed twice, applied once. Now try a different case, or look at how the agents work.', [], undefined, { end: true })
       : s(5, 'Confirmed. What if someone presses twice?', 'Send the very same confirmation again. The clinic returns the same receipt and changes nothing.', ['again'], 'Send the same confirmation again')

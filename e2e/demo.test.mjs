@@ -16,7 +16,7 @@ test('the offline file tells the same story with no network at all', { timeout: 
   await click(p, 'offer-530'); await heading(p, 'Four people')
   await click(p, 'open-Bilal', 'decline', 'back-desk')
   for (const n of ['Mina', 'Jo', 'Noor']) await click(p, 'open-' + n, 'accept', 'back-desk')
-  await click(p, 'confirm'); await heading(p, 'Three visits moved earlier')
+  await click(p, 'confirm'); await heading(p, 'Three people. Twenty-eight fewer days')
   await click(p, 'view-testing'); await heading(p, '22 of 22 checks pass')
   assert.equal(await p.locator('#ask, #assistant').count(), 0); assert.deepEqual([requests, errors], [[], []])
 })

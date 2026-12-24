@@ -26,7 +26,7 @@ test('three people, three browsers: refusal, 08:51, 08:50, a decline, separate a
   await click(staff, 'open-Bilal', 'decline', 'back-desk'); await heading(staff, 'Bilal stays put. Still 28 days gained')
   await heading(patient, 'Would you like to come on January 7'); await click(patient, 'accept'); await heading(patient, 'You said yes')
   for (const n of ['Jo', 'Noor']) { await click(staff, 'open-' + n, 'accept'); await heading(staff, 'You said yes'); await click(staff, 'back-desk') }
-  await heading(staff, 'Everyone affected said yes'); await click(staff, 'confirm'); await heading(staff, 'Three visits moved earlier')
+  await heading(staff, 'Everyone affected said yes'); await click(staff, 'confirm'); await heading(staff, 'Three people. Twenty-eight fewer days')
   await heading(patient, 'You are booked for January 7')
   await click(staff, 'again'); assert.match(await staff.locator('.receipt').innerText(), /Applied\s+1 time/)
   await click(staff, 'reset'); await heading(staff, 'January 7 is open'); await heading(dispatcher, 'This request has ended')

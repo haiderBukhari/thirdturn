@@ -15,12 +15,13 @@ const Visit = ({ label, date, sub, kind = '' }: { label: string; date: number; s
 
 /** The patient's own page. Kept apart from the clinic app: no sidebar, no other names, no staff words. */
 export function Patient({ c, now, decide, correct, presenter }: { c: PatientCase; now: number; decide: (d: 'accept' | 'decline') => void; correct: (what: Topic) => void; presenter?: Presenter }) {
-  const { who, own, offer, booked, said, kept, cut, fixed } = c, waiting = !!offer && said, to = (offer ?? booked)?.to
+  const { who, own, offer, booked, said, kept, cut, fixed, alert } = c, waiting = !!offer && said, to = (offer ?? booked)?.to
   const mins = c.expiresAt ? Math.ceil((Date.parse(c.expiresAt) - now) / 60_000) : 0
-  const state = booked ? 'booked' : cut ? 'cut' : waiting ? 'waiting' : offer ? 'offer' : kept ? 'kept' : fixed ? `fixed${fixed.to}` : 'none'
+  const state = booked ? `booked${alert ?? ''}` : cut ? 'cut' : waiting ? 'waiting' : offer ? 'offer' : kept ? 'kept' : fixed ? `fixed${fixed.to}` : 'none'
   const title = booked ? `You are booked for ${long(booked.to)}.` : cut ? 'The clinic needs to talk to you.'
     : offer && !said ? `Would you like to come on ${long(offer.to)}?` : offer ? `Thank you. You said yes to ${long(offer.to)}.` : `Your visit is on ${long(own)}.`
-  const lead = booked ? `This replaces your visit on ${long(own)}. There is nothing more to do.`
+  const lead = booked && alert ? `Your date has not changed. The ${alert} for it was cancelled by the service that provides it, and clinic staff are arranging another one. Please wait to hear from them before you travel.`
+    : booked ? `This replaces your visit on ${long(own)}. There is nothing more to do.`
     : cut ? `A service for your ${long(own)} visit was interrupted. Staff are reviewing it and will contact you. You do not need to do anything here.`
     : offer && !said ? `That is ${offer.days} days sooner. ${long(own)} stays yours unless you say yes and the clinic confirms.`
     : offer ? `You are still booked for ${long(own)} until the clinic confirms the change.`
@@ -41,7 +42,8 @@ export function Patient({ c, now, decide, correct, presenter }: { c: PatientCase
           <p className="from"><Mark />Demo clinic<span>For {who} only</span></p>
           {c.again && <p className="flag"><b>Something changed after you answered.</b> Your earlier answer no longer counts, so please look again.</p>}
           {fixed && offer && <p className="flag info"><b>Thank you, {long(fixed.to)} is off the list.</b> This is a different date.</p>}
-          {(booked || waiting) && <span className="bigtick"><Icon name="check" size={22} /></span>}
+          {booked && alert && <p id="patient-alert" className="flag"><b>The clinic is arranging your {alert} again.</b> You do not need to do anything now.</p>}
+          {((booked && !alert) || waiting) && <span className="bigtick"><Icon name="check" size={22} /></span>}
           <h1 id="patient-title" ref={head} tabIndex={-1}>{title}</h1>
           <p className="lead" role="status">{lead}</p>
           {to !== undefined ? <div className="ca-swap">
@@ -51,7 +53,7 @@ export function Patient({ c, now, decide, correct, presenter }: { c: PatientCase
           </div> : <Visit label={cut ? 'Under staff review' : 'Your booked visit'} date={own} sub={usual} />}
           {waiting && <ol className="ca-wait"><li className="done"><Icon name="check" size={18} /><span>You answered yes</span></li><li><i aria-hidden="true" /><span>The clinic confirms the change. You will see it here.</span></li></ol>}
           {to !== undefined && <section className="ca-same" aria-labelledby="ca-same"><h2 id="ca-same">What this means for you</h2>
-            <Facts rows={[['Travel', c.travel.replace(/^Your travel stays/, 'Stays')], ['Support', c.support === 'None needed' ? 'Nothing extra needed' : c.support], ['Cost', 'No added cost']]} /></section>}
+            <Facts rows={[['Travel', alert === 'ride' ? 'Being arranged again by staff' : c.travel.replace(/^Your travel stays/, 'Stays')], ['Support', c.support === 'None needed' ? 'Nothing extra needed' : c.support], ['Cost', 'No added cost']]} /></section>}
           {offer && <div className="ca-answer">
             {!said && <button id="accept" onClick={() => decide('accept')}><b>Accept {long(offer.to)}</b><span>Booked only after the clinic confirms</span></button>}
             <button id="decline" onClick={() => decide('decline')}><b>{said ? `Change my mind, keep ${long(own)}` : `Keep my visit on ${long(own)}`}</b><span>You will not be asked again</span></button>

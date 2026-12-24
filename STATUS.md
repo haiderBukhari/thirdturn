@@ -40,6 +40,12 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 - **Every other screen rebuilt.** People, Partners, Activity, Agents, Testing, Reports, the patient page and the ride desk.
 - **One look.** White by default, dark only by choice. A new mark, Mona Sans headlines, a redesigned assistant, call and developer panel.
 - **Four separate sites.** Each has its own origin, database schema and role, assistant, manifest, resolved network and read action, on the unmodified official browser runtime.
+- **Reservations.** On confirming, each partner reserves the exact version everybody agreed to, all or none. A repeat returns the same reservation. A cancellation after the receipt tells staff and the patient, leaves the receipt as history, and can be reserved again.
+- **A scanner that fails, live.** Imaging goes offline on its own site. The clinic pauses, asks about a backup with permission, compares the ways out with the same solver, and asks everybody again.
+- **A live agent view.** **Agents** and **Split** list real presses, calculations, web requests and model calls with their times. Nothing is staged, and codes, links and answers are left out.
+- **An assistant that follows the case.** Its suggestions change with the step, and each answer lists the records it read.
+- **Simpler to enter.** Guided demo, Explore freely or Technical evaluation. Harder screens fold into an Advanced workspace.
+- **Open Slots page.** `/open-slots` plans any table of dates, reads CSV in the page, and shows the code. The application uses this same package.
 - **The signature story, live.** A refusal contacts nobody. After a yes, the dispatcher pairs with a one-time code, replies 08:51 then 08:50, and the clinic reads each new version from the mobility site. Bilal declines, everyone is asked again, staff confirm, one receipt.
 - **A patient can correct a detail.** On their own page a person can say that they cannot come on the offered date, or that their travel or support is wrong. Only that date leaves the plan, the booked visit stays, and earlier answers no longer count. Staff can mark travel or support as sorted, and the person is then asked again. Staff cannot lift a date the person ruled out. There is no text box.
 - **The problem has a source.** The homepage cites a 2026 study: 8 of 10 selected US health systems left linked appointments out of automated waitlist offers. The figure was read in Table 3 of the open full text ([doi.org/10.2196/90091](https://doi.org/10.2196/90091)), and the page says that ten chosen systems do not describe every clinic.
@@ -56,8 +62,9 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Domain rules and services on PostgreSQL | `npm test` | 87 of 87 pass (56 domain, 31 service) |
-| Real Chrome, separate browser sessions | `npm run test:browser` | 54 of 54 pass in about 50 seconds, three files at a time. Running ten files at once overloaded this computer and three files failed; they passed with less load |
+| Domain rules and services on PostgreSQL | `npm test` | 100 of 100 pass (63 domain, 37 service) |
+| Open Slots on its own | `node --test` | 9 of 9 pass |
+| Real Chrome, separate browser sessions | `npm run test:browser` | 62 of 62 pass in about 50 seconds, three files at a time, also on a server without any key. Running ten files at once overloaded this computer and three files failed; they passed with less load |
 | Official site checker, 4 sites | `npm run conformance` | All pass, with a local-http warning. **A real model answered on all 4 sites.** Each run spends a few model calls. Full output is in `reports/` |
 | Official partner link check, 3 links | same command | All pass |
 | Supplied kit | `node --test` in the kit | 28 of 28 pass. 24,576 comparisons identical to the supplied evidence |
@@ -104,19 +111,25 @@ What building the calls found, all fixed: a sound clip that was too big broke th
 | Done and online | TT-01, 02, 03, 06, 07, 08, 10 to 22 |
 | Done with a real Otari call | TT-04, TT-09 |
 | Passes on the public sites | TT-05 |
-| Public in the repository, no version tag | TT-26 Open Slots: opens signed out, 5 of 5 tests pass from a fresh public copy |
+| Public in the repository and online, no version tag or npm package | TT-26 Open Slots |
 | Partly done | TT-23: automated keyboard and phone-size checks pass, a person outside the project has not tried it |
 | Needs the owner | TT-24 feedback, TT-25 Otari trace on the public site, TT-27 freeze, TT-28 video (script ready), TT-29 Devpost (draft ready), TT-30 hosting window |
 
 ## Known gaps
 
-- Same day and Outage drill run in the browser on made-up data. They are not connected to the partner sites or the database.
+- Same day and Outage drill are online, but they are worked out in the visitor's browser on made-up data. They are not connected to the partner sites or the database. The failure that is connected is the scanner on the main case.
 - The guided demo has not been watched by a person outside the project.
 - The QR code has been read by software, not by a real phone. `npm run start:phone` has not been tried with one.
 - Not tried with a screen reader. Automated accessibility checks do not replace that.
 - Calls were tested in Chrome with a pretend microphone, not with a person, Safari or a phone. There is no real phone number: a call happens in the page.
 - Devpost pages refused automated reading. Check the rules and the deadline by hand.
 - Offers last 10 minutes here, not the 2 minutes in `rehearsal.mjs`, so a judge has time to read.
+
+## Left for the owner
+
+- Devpost: add one or two true sentences on why this matters to you. Put the Otari account email in Devpost's own field only, never in a file here.
+- Open Slots: a version tag and an npm package need your accounts.
+- Keep the site online until January 19, 2027, 6 am in Pakistan.
 
 ## Next executable step
 
