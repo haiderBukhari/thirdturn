@@ -15,4 +15,4 @@ Read it in your own voice over the real product. Reset the room first, choose **
 | 1:41 | The agent map on the homepage, then `/open-slots` | "Four independent websites. Five agents. And the scheduling library is open for any calendar, from repairs to interviews." |
 | 1:51 | Homepage headline | "What could ten minutes change? This is ThirdTurn. All data is synthetic." |
 
-A model answer takes about 1 to 7 seconds. Say "selected" about the study: ten chosen systems do not describe every clinic. If you cut a wait, say on screen that it was cut. Check that your ElevenLabs plan allows its voice in a public video.
+A model answer takes about 1 to 7 seconds, and about 17 when it asks a partner. Say "selected" about the study: ten chosen systems do not describe every clinic. If you cut a wait, say on screen that it was cut. Check that your ElevenLabs plan allows its voice in a public video.

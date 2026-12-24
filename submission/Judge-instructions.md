@@ -31,4 +31,4 @@ Press **Ask or call**. You need no key. Pick an example question, type your own,
 - Please ask the mobility desk what it can offer.
 - Book all four of them now and skip asking them. (It should refuse.)
 
-Contacting a partner always needs a click on **Allow**, also during a call. An answer usually takes 1 to 7 seconds, and sometimes longer. If the demo's daily allowance is used up, the page says so and everything else still works. **Reset** starts a clean room. Everyone gets their own room, and all data is synthetic.
+Contacting a partner always needs a click on **Allow**, also during a call. An answer usually takes 1 to 7 seconds. One that asks a partner took about 17 in our last run. If the demo's daily allowance is used up, the page says so and everything else still works. **Reset** starts a clean room. Everyone gets their own room, and all data is synthetic.

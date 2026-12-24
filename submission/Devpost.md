@@ -23,7 +23,7 @@ Four websites publish their own agents on the official agentic web runtime, unmo
 ## Challenges
 Our real-model tests found what scripted tests missed. One model wrote a patient's name into a request to a partner although its instructions forbade it. We moved that rule from the prompt into code: such a request is now stopped before anyone is asked to approve it.
 
-The first assistant online was also slow and full of codes. We rewrote its instructions and the facts it reads, compared models on the same eight questions, and changed the default. Answers now take about 1 to 7 seconds.
+The first assistant online was also slow and full of codes. We rewrote its instructions and the facts it reads, compared models on the same eight questions, and changed the default. Answers now take about 1 to 7 seconds, and longer when a partner is asked.
 
 ## Accomplishments
 - On December 24, 2026 the official checker passed on all four public sites and all three partner links, with a real model answering on each site.
