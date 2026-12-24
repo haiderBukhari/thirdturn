@@ -42,10 +42,10 @@ export const tools: Tool[] = [
     const i = inputs(r, now), late = i.arrive - CUTOFF, bad = checks(i, i.source).filter(c => !c.ok), plan = currentPlan(r, now)
     const hit = smallestChange({ ...i, arrive: USUAL_ARRIVAL, fresh: true })
     const moves = (p: typeof plan) => p.gains.map(g => `${g.person} from ${dateLabel(days[g.from])} to ${dateLabel(days[g.to])}`).join(', ')
-    return { next_step_for_the_visitor: nextStep(r, now),
+    return { next_step_for_the_visitor: nextStep(r, now).replace(/"([^"]+)"/g, '“$1”'),
       in_the_way: bad.map(c => c.id === 'ride' ? `Mina’s shuttle arrives at ${hhmm(i.arrive)}, but check-in closes at ${hhmm(CUTOFF)}, so Mina would be ${late} minutes too late for January 7` : c.detail).join('; ') || 'nothing',
       ...(r.receipt ? { smallest_fix: 'none needed, the change is confirmed', reserved_with_partners: reserved(r) }
-        : plan.earlier ? { smallest_fix: 'already found, the ride now fits', proposed_moves: moves(plan), said_yes: r.votes.join(', ') || 'nobody yet', said_no: r.declines.join(', ') || 'nobody' }
+        : plan.earlier ? { smallest_fix: `already found: the shuttle now arrives at ${hhmm(i.arrive)}, in time for the ${hhmm(CUTOFF)} check-in`, proposed_moves: moves(plan), said_yes: r.votes.join(', ') || 'nobody yet', said_no: r.declines.join(', ') || 'nobody' }
         : { smallest_fix: hit ? `The shuttle arrives ${hit.delta} minutes earlier, by ${hhmm(hit.arrive)}. Then ${hit.plan.earlier} people could come sooner, ${hit.plan.waitDays} days in total: ${moves(hit.plan)}` : 'No earlier shuttle would help, because something else is in the way' }),
       ...(r.voided.length && !r.receipt ? { earlier_yes_no_longer_counts: `${r.voided.join(', ')}. A yes covers one exact plan. The plan changed after it, so ${r.voided.length === 1 ? 'this person is' : 'they are'} asked again` } : {}),
       ...(r.holds?.length && !r.receipt ? { corrected_by_patients: r.holds.map(h => `${h.who}: ${h.what === 'date' ? `cannot come on ${dateLabel(days[h.to])}` : `${h.what} for ${dateLabel(days[h.to])} needs a staff check`}`).join('; ') } : {}),
