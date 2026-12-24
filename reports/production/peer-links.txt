@@ -1,0 +1,82 @@
+Run on 2026-12-24T15:54:39.626Z with the official checker in vendor/agentic-web, unmodified.
+
+== clinic to mobility ==
+Partner network: https://thirdturn-mobility.vercel.app/ride_agent
+Caller origin: https://thirdturn.vercel.app
+Read: https://thirdturn-mobility.vercel.app/agent-manifest.json (200)
+Read: https://thirdturn-mobility.vercel.app/ride_agent.network.json (200)
+Read: https://thirdturn-mobility.vercel.app/links.json (200)
+Read: https://thirdturn-mobility.vercel.app/bridge/action-bridge.html (200)
+Read: https://thirdturn-mobility.vercel.app/runtime/action-bridge.js (200)
+Read: https://thirdturn-mobility.vercel.app/bridge/agent-manifest.json (200)
+Read: https://thirdturn-mobility.vercel.app/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads https://thirdturn-mobility.vercel.app/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins, are in the partner's actions.agentTools, and that each agent lists in its tools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the Mobility Desk assistant. You read one current record and report it. You serve this site’s visitors and the assistants of clinics that ask."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - dispatch_reader (front agent): model google/gemini-2.5-flash, max_steps 12
+      website action read_ride_offer, if the partner's bridge shares it with this site
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "https://thirdturn-mobility.vercel.app"
+  tools of the calling agent: "https://thirdturn-mobility.vercel.app/ride_agent"
+  link_labels in the .hocon: "https://thirdturn-mobility.vercel.app/ride_agent": "Mobility Desk" (suggested; write your own)
+  Tool name the model sees: ride_agent
+
+OK: https://thirdturn-mobility.vercel.app/ride_agent can be called from https://thirdturn.vercel.app.
+
+== clinic to imaging ==
+Partner network: https://thirdturn-imaging.vercel.app/scan_agent
+Caller origin: https://thirdturn.vercel.app
+Read: https://thirdturn-imaging.vercel.app/agent-manifest.json (200)
+Read: https://thirdturn-imaging.vercel.app/scan_agent.network.json (200)
+Read: https://thirdturn-imaging.vercel.app/links.json (200)
+Read: https://thirdturn-imaging.vercel.app/bridge/action-bridge.html (200)
+Read: https://thirdturn-imaging.vercel.app/runtime/action-bridge.js (200)
+Read: https://thirdturn-imaging.vercel.app/bridge/agent-manifest.json (200)
+Read: https://thirdturn-imaging.vercel.app/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads https://thirdturn-imaging.vercel.app/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins, are in the partner's actions.agentTools, and that each agent lists in its tools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the Imaging Desk assistant. You read one current record and report it. You serve this site’s visitors and the assistants of clinics that ask."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - scan_reader (front agent): model google/gemini-2.5-flash, max_steps 12
+      website action read_scan_window, if the partner's bridge shares it with this site
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "https://thirdturn-imaging.vercel.app"
+  tools of the calling agent: "https://thirdturn-imaging.vercel.app/scan_agent"
+  link_labels in the .hocon: "https://thirdturn-imaging.vercel.app/scan_agent": "Imaging Desk" (suggested; write your own)
+  Tool name the model sees: scan_agent
+
+OK: https://thirdturn-imaging.vercel.app/scan_agent can be called from https://thirdturn.vercel.app.
+
+== clinic to language ==
+Partner network: https://thirdturn-language.vercel.app/language_agent
+Caller origin: https://thirdturn.vercel.app
+Read: https://thirdturn-language.vercel.app/agent-manifest.json (200)
+Read: https://thirdturn-language.vercel.app/language_agent.network.json (200)
+Read: https://thirdturn-language.vercel.app/links.json (200)
+Read: https://thirdturn-language.vercel.app/bridge/action-bridge.html (200)
+Read: https://thirdturn-language.vercel.app/runtime/action-bridge.js (200)
+Read: https://thirdturn-language.vercel.app/bridge/agent-manifest.json (200)
+Read: https://thirdturn-language.vercel.app/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads https://thirdturn-language.vercel.app/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins, are in the partner's actions.agentTools, and that each agent lists in its tools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the Interpretation Desk assistant. You read one current record and report it. You serve this site’s visitors and the assistants of clinics that ask."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - coverage_reader (front agent): model google/gemini-2.5-flash, max_steps 12
+      website action read_coverage, if the partner's bridge shares it with this site
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "https://thirdturn-language.vercel.app"
+  tools of the calling agent: "https://thirdturn-language.vercel.app/language_agent"
+  link_labels in the .hocon: "https://thirdturn-language.vercel.app/language_agent": "Interpretation Desk" (suggested; write your own)
+  Tool name the model sees: language_agent
+
+OK: https://thirdturn-language.vercel.app/language_agent can be called from https://thirdturn.vercel.app.
