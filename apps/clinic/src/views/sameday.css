@@ -1,0 +1,48 @@
+/* Same day. The panel comes straight after the choice on narrow screens, and beside everything on wide ones. */
+.sd-page{grid-template-rows:auto 1fr}.sd-page>.panel{grid-column:2;grid-row:1/3}.sd-page>.sd-main{padding-bottom:22px;gap:22px}.sd-page>.sd-more{padding-top:0;gap:22px}
+.sd-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:13px;line-height:18px;color:var(--quiet)}.sd-steps li{position:relative;padding-top:12px}.sd-steps li::before,.sd-steps li::after{content:"";position:absolute;inset:0 0 auto;height:4px;border-radius:4px;background:var(--line2)}
+.sd-steps li::after{background:var(--accent);scale:0 1;transform-origin:0 50%;transition:scale .4s cubic-bezier(.2,.8,.2,1)}.sd-steps .past::after,.sd-steps .now::after{scale:1 1}.sd-steps .past{color:var(--soft)}.sd-steps .now{color:var(--ink);font-weight:600}
+.sd-page .work>.section{container-type:inline-size}
+/* timeline */
+.sd-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;--name:64px}
+.sd-day{min-width:436px;font-size:13px;line-height:18px}
+.sd-lane{display:grid;grid-template-columns:var(--name) minmax(0,1fr);padding-right:22px;min-height:44px}.sd-lane+.sd-lane{border-top:1px solid var(--line)}
+.sd-lane>b{position:sticky;left:0;z-index:3;display:flex;align-items:center;padding-left:14px;font-size:14px;font-weight:500;background:var(--surface)}.sd-lane>div{position:relative}
+.sd-axis{min-height:44px;color:var(--quiet)}.sd-axis span{position:absolute;top:6px;translate:-50% 0}.sd-axis svg{position:absolute;left:0;bottom:0;width:100%;height:14px;overflow:visible}.sd-axis path{fill:none;stroke:var(--line2);stroke-width:1;vector-effect:non-scaling-stroke}.sd-axis .big{stroke:var(--quiet)}
+.sd-lane.sd-mina{border-top:0}.sd-band{position:absolute;top:0;bottom:0;background:var(--ground)}
+.sd-ride{position:absolute;top:0;bottom:-44px;z-index:1;width:0;border-left:2px solid var(--ink)}.sd-ride span{position:absolute;top:12px;left:8px;white-space:nowrap;font-weight:500}.sd-ride.sd-home{border-left-style:dashed;border-color:var(--quiet)}.sd-ride.sd-home span{left:auto;right:8px;color:var(--soft)}
+.sd-ride.bad,.sd-ride.sd-home.bad{border-color:var(--warn)}.sd-ride.bad span,.sd-ride.sd-home.bad span{color:var(--warn)}
+.sd-late{position:absolute;top:20px;height:2px;background:var(--warn)}.sd-late::before{content:"";position:absolute;left:0;top:-6px;height:14px;border-left:2px solid var(--warn)}
+.sd-fade{position:absolute;inset:0}
+.sd-block{position:absolute;top:7px;height:30px;z-index:2}.sd-block i{position:absolute;inset:0;border-radius:8px;border:1px solid transparent}.sd-block span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:500;white-space:nowrap}
+.sd-block.booked i{background:var(--surface);border-color:var(--line2)}.sd-block.on i{background:var(--accent)}.sd-block.on span{color:var(--onaccent)}.sd-block.free i{background:var(--wash);border:1.5px dashed var(--accent)}.sd-block.free span{color:var(--accent)}.sd-block.bad i{background:var(--warnbg);border-color:var(--warn)}.sd-block.bad span{color:var(--warn)}
+.sd-block.was{z-index:1}.sd-block.was i{border:1px dashed var(--line2);background:var(--surface)}.sd-block.was span{color:var(--quiet);font-weight:400}.sd-block.thin span{color:var(--soft);font-weight:400}.sd-block.thin i{inset:auto 3px 4px;height:2px;border:0;border-radius:0;background:var(--trail)}
+.sd-trail{position:absolute;top:21px;height:2px;background:var(--trail)}
+.sd-note{position:absolute;top:13px;color:var(--soft);white-space:nowrap}
+/* options */
+.sd-options{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sd-options button{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:16px;border-radius:12px;text-align:left;font-weight:400;box-shadow:none;line-height:20px}
+.sd-options button:disabled{opacity:1}.sd-options button:active:not(:disabled){translate:0}.sd-options button[aria-pressed=true]{border-color:var(--accent);background:var(--wash);box-shadow:inset 0 0 0 1px var(--accent)}.sd-options button[aria-pressed=true]:hover:not(:disabled){background:var(--wash)}
+.sd-name{display:flex;align-items:center;gap:8px;font-weight:600}.sd-name i{width:18px;height:18px;border-radius:9px;border:1.5px solid var(--quiet);display:grid;place-items:center;flex:none}.sd-name .icon{stroke-width:2.6}[aria-pressed=true] .sd-name i{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}
+.sd-options strong{margin-left:auto;font:580 22px/24px "Mona Sans",Geist,Arial,sans-serif;letter-spacing:-.4px}.sd-line{color:var(--soft)}.sd-line b{font-weight:500;color:var(--ink)}
+.sd-verdict{margin-top:auto;padding-top:8px;display:flex;gap:8px;color:var(--ok);font-weight:500}.sd-verdict.bad{color:var(--warn)}
+/* the next thing to press */
+.sd-next,button.sd-hint{outline:3px solid var(--wash2);outline-offset:2px}button.sd-hint{border-color:var(--accent)}.sd-next:focus-visible,button.sd-hint:focus-visible{outline:2px solid var(--accent)}
+.sd-page .pfoot{flex-wrap:wrap}.sd-page .pfoot>span:empty{display:none}.sd-page .pfoot button{flex:1 1 auto}
+/* panel */
+.sd-ask{margin:0;padding:14px 16px;border:1px solid var(--line2);border-radius:12px;display:flex;flex-direction:column;gap:8px}.sd-ask span{font-size:13px;color:var(--quiet)}.sd-ask p{color:var(--ink)}
+.sd-people li{display:flex;align-items:center;justify-content:space-between;min-height:42px}.sd-people li+li{border-top:1px solid var(--line)}.sd-people b{font-weight:500}.sd-page .chip{font-size:13px}.sd-safe{margin-top:auto;padding-top:10px}
+.sd-page .pin>button{align-self:flex-start}
+/* cases and facts */
+.sd-cases li+li{border-top:1px solid var(--line)}.sd-cases button{width:100%;display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:4px 16px;text-align:left;justify-content:stretch;border:0;box-shadow:none;border-radius:8px;padding:12px 10px;line-height:20px;font-weight:400}.sd-cases b{font-weight:500}.sd-cases span{color:var(--soft)}.sd-cases .icon{color:var(--accent)}
+.sd-shuttle{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px 16px;padding-bottom:18px;border-bottom:1px solid var(--line)}.sd-shuttle label{font-weight:500}.sd-shuttle output{font:580 26px/32px "Mona Sans",Geist,Arial,sans-serif;letter-spacing:-.5px}
+.sd-top{scroll-margin-top:90px}.sd-live{display:flex;flex-wrap:wrap;gap:6px 28px;padding-bottom:14px;border-bottom:1px solid var(--line)}.sd-live li{display:flex;gap:8px}.sd-live b{font-weight:500}.sd-live span:not(.tick){color:var(--soft)}.sd-live .bad span:not(.tick){color:var(--warn)}
+.sd-range{grid-column:1/-1;display:flex;align-items:center;gap:12px}.sd-range input{flex:1;height:28px;margin:0;accent-color:var(--accent)}.sd-range button{padding:0;width:44px;flex:none}
+.sd-shuttle ul{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 8px;font-size:13px;color:var(--soft)}.sd-shuttle li{padding:3px 10px;border-radius:8px;border:1px solid transparent}.sd-shuttle .on{border-color:var(--accent);background:var(--wash);color:var(--ink)}.sd-shuttle .on.bad{border-color:var(--warn);background:var(--warnbg);color:var(--warn)}
+.sd-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr));gap:18px 24px}.sd-fact{display:flex;flex-direction:column;gap:8px}.sd-fact>span{font-weight:500}
+/* Under about 560 pixels a 20 minute block is narrower than its own label, so labels sit below the blocks. */
+@container(max-width:600px){.sd-scroll{--name:52px}.sd-lane>b{padding-left:10px}.sd-lane{min-height:54px;padding-right:20px}.sd-axis{min-height:44px}.sd-rides{min-height:62px}.sd-ride{bottom:-54px}.sd-ride span{top:8px}.sd-ride.sd-home span{top:34px}.sd-late{top:16px}
+.sd-block{height:16px;top:9px}.sd-block i{border-radius:5px}.sd-block.thin i{inset:7px 0 auto}.sd-block span,.sd-block.on span,.sd-block.free span{inset:18px -20px auto;height:20px}.sd-block.thin span{inset:18px auto auto 9px}.sd-block.long span{inset:18px auto auto 8px}.sd-axis span:nth-child(odd){display:none}.sd-block.on span{color:var(--ink)}.sd-trail{top:16px}.sd-note{top:18px}
+.sd-options button{padding:14px 12px}}
+@media(max-width:1120px){.sd-page{grid-template-rows:none}.sd-page>.panel{grid-column:1;grid-row:auto;margin-bottom:22px}.sd-page .pfoot{position:static}.sd-page .pbody{max-width:none}}
+@media(max-width:700px){.sd-options{grid-template-columns:1fr}.sd-cases button{grid-template-columns:minmax(0,1fr) auto}.sd-cases span{grid-column:1;grid-row:2}.sd-cases .icon{grid-row:1/3;grid-column:2}}

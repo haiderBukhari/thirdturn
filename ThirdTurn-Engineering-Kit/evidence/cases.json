@@ -1,0 +1,14 @@
+[
+  {"id":"usual","inputs":{"arrive":540},"expect":[0,0,"2027-01-07"]},
+  {"id":"one-minute-late","inputs":{"arrive":531},"expect":[0,0,"2027-01-07"]},
+  {"id":"cutoff","inputs":{"arrive":530},"expect":[4,28,"2027-02-04"]},
+  {"id":"bilal-no","inputs":{"arrive":530,"declines":["Bilal"]},"expect":[3,28,"2027-02-04"]},
+  {"id":"jo-no","inputs":{"arrive":530,"declines":["Jo"]},"expect":[3,28,"2027-02-04"]},
+  {"id":"noor-no","inputs":{"arrive":530,"declines":["Noor"]},"expect":[3,21,"2027-01-28"]},
+  {"id":"mina-no","inputs":{"arrive":530,"declines":["Mina"]},"expect":[0,0,"2027-01-07"]},
+  {"id":"language-gap","inputs":{"arrive":530,"declines":["Bilal"],"interpreter14":false},"expect":[1,7,"2027-01-14"]},
+  {"id":"backup-unavailable","inputs":{"arrive":530,"imaging7":false},"expect":[0,0,"2027-01-07"]},
+  {"id":"late-clinic","inputs":{"arrive":530,"finish":780},"expect":[0,0,"2027-01-07"]},
+  {"id":"expired","inputs":{"arrive":530,"current":false},"expect":[0,0,"2027-01-07"]},
+  {"id":"timing-locked","inputs":{"arrive":530,"eligible":false},"expect":[0,0,"2027-01-07"]}
+]

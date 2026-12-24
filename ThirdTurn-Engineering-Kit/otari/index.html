@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; connect-src https://api.otari.ai https://eu.api.otari.ai; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>ThirdTurn · Otari gateway test</title>
+<link rel="stylesheet" href="./desk.css"></head><body>
+<main>
+<header><strong>ThirdTurn</strong><span>Otari integration test</span></header>
+<section class="intro"><small>Fictional clinic · January 7</small>
+<h1>Can we use the opening?</h1>
+<p>One scan starts at 09:00. Check-in closes at 08:50. Four people have later visits and could take earlier dates if the first patient can get there.</p></section>
+<div class="grid">
+<section><h2>Clinic conditions</h2>
+<label>Question<select id="question"><option value="change">What change would help all four?</option><option value="current">How many can move right now?</option></select></label>
+<label>Shuttle arrival<select id="arrival"><option value="540">09:00</option><option value="531">08:51</option><option value="530">08:50</option></select></label>
+<label class="tick"><input type="checkbox" id="declined">Second person declines an earlier date</label>
+<p class="muted">This page uses the weekly example. It cannot change bookings.</p></section>
+<section><h2>Mozilla Otari</h2>
+<label>Tool-capable model<input id="model" autocomplete="off" spellcheck="false" value="alibaba/qwen3.8-flash" maxlength="120"></label>
+<label>Private Otari key<input id="secret" type="password" autocomplete="off" placeholder="Paste locally for one request"></label>
+<p class="muted" id="region">US or EU is selected from the key.</p>
+</section></div>
+<section class="wide"><h2>Review what leaves the browser</h2><p id="prompt"></p>
+<p class="muted">One metered request sends the selected question, routing instructions and two read-only tool definitions. Names, appointments and refusal details stay local. The key goes directly to the selected Otari endpoint. The app clears the field after sending.</p>
+<div class="buttons"><button type="button" id="run">Send one request to Otari</button><button type="button" class="alt" id="local">Run local comparison</button></div>
+</section>
+<div role="status" aria-live="polite" id="state"><strong id="out">Waiting for your choice</strong><p id="trace">No requests sent.</p></div>
+<footer>Development harness · Synthetic records · No live bookings or partner calls</footer>
+</main><script type="module" src="./desk.mjs"></script></body></html>

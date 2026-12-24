@@ -1,0 +1,23 @@
+# All four sites in one container on one port. Origins are fixed at build time, because the published agent files name them.
+FROM node:24-slim AS build
+WORKDIR /app
+COPY . .
+RUN npm ci --no-audit --no-fund
+ARG CLINIC_ORIGIN
+ARG MOBILITY_ORIGIN
+ARG IMAGING_ORIGIN
+ARG LANGUAGE_ORIGIN
+ENV CLINIC_ORIGIN=$CLINIC_ORIGIN MOBILITY_ORIGIN=$MOBILITY_ORIGIN IMAGING_ORIGIN=$IMAGING_ORIGIN LANGUAGE_ORIGIN=$LANGUAGE_ORIGIN
+RUN TT_SECRET=build-only npm run build && npm prune --omit=dev --no-audit --no-fund
+
+FROM node:24-slim
+WORKDIR /app
+COPY --from=build /app /app
+ARG CLINIC_ORIGIN
+ARG MOBILITY_ORIGIN
+ARG IMAGING_ORIGIN
+ARG LANGUAGE_ORIGIN
+ENV NODE_ENV=production PORT=8080 CLINIC_ORIGIN=$CLINIC_ORIGIN MOBILITY_ORIGIN=$MOBILITY_ORIGIN IMAGING_ORIGIN=$IMAGING_ORIGIN LANGUAGE_ORIGIN=$LANGUAGE_ORIGIN
+USER node
+EXPOSE 8080
+CMD ["node", "services/src/server.ts"]

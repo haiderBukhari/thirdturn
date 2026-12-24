@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+dist
+**/dist
+**/build
+!ThirdTurn-Engineering-Kit/build
+.data
+.env*
+.git
+.claude
+reports
+e2e
+*.pdf
+ThirdTurn-Claude-*.txt

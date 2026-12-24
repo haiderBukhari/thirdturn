@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scenario": "DEMO_A7",
+  "serviceDate": "2027-01-07",
+  "zone": "America/Toronto",
+  "windowId": "S7",
+  "revision": 4,
+  "available": true,
+  "classCode": "SCAN_A",
+  "start": "09:00",
+  "durationMin": 20,
+  "expiresAt": "2027-01-04T15:02:00Z"
+}

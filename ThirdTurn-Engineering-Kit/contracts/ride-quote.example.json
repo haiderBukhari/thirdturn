@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scenario": "DEMO_A7",
+  "serviceDate": "2027-01-07",
+  "zone": "America/Toronto",
+  "offerId": "Q7",
+  "revision": 3,
+  "arrive": "08:50",
+  "pickup": "12:30",
+  "accessible": true,
+  "fareCADCents": 0,
+  "expiresAt": "2027-01-04T15:02:00Z"
+}

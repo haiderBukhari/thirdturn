@@ -1,0 +1,31 @@
+{
+  "graphs": 1024,
+  "ordersPerGraph": 24,
+  "instances": 24576,
+  "summary": {
+    "direct": {
+      "totalEarlier": 23040,
+      "totalDays": 403200,
+      "lowerCount": 18096,
+      "lowerDays": 15220,
+      "higherDays": 540
+    },
+    "greedy": {
+      "totalEarlier": 38775,
+      "totalDays": 568155,
+      "lowerCount": 9439,
+      "lowerDays": 4215,
+      "higherDays": 615
+    },
+    "search": {
+      "totalEarlier": 51120,
+      "totalDays": 606648,
+      "lowerCount": 0,
+      "lowerDays": 0,
+      "higherDays": 0
+    }
+  },
+  "fixedCases": 15,
+  "oracleAgreements": 24576,
+  "namedCases": 12
+}

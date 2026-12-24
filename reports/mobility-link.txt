@@ -1,0 +1,25 @@
+Partner network: http://localhost:8181/ride_agent
+Caller origin: http://127.0.0.1:8180
+Read: http://localhost:8181/agent-manifest.json (200)
+Read: http://localhost:8181/ride_agent.network.json (200)
+Read: http://localhost:8181/links.json (200)
+Read: http://localhost:8181/bridge/action-bridge.html (200)
+Read: http://localhost:8181/runtime/action-bridge.js (200)
+Read: http://localhost:8181/bridge/agent-manifest.json (200)
+Read: http://localhost:8181/bridge/bridge-actions.js (200)
+
+What the partner's network can reach. It runs in this site's visitor's browser, on the visitor's key, and its instructions read every request.
+Its bridge loads http://localhost:8181/bridge/bridge-actions.js. The partner's agents get the reads in it that list this site's origin or "*" in callerOrigins, are in the partner's actions.agentTools, and that each agent lists in its tools. Each runs in a hidden frame on the partner's origin.
+Its front agent's instructions start: "You are the Mobility Desk assistant. You read one current record and report it. You serve this site’s visitors and the assistants of clinics that ask."
+It runs on the visitor's model, or else this site's front-agent model, within this site's step limit. Below are the models it names:
+  - dispatch_reader (front agent): model alibaba/qwen3.8-flash, max_steps 12
+      website action read_ride_offer, if the partner's bridge shares it with this site
+  links.json: none
+
+Add to this site:
+  allowed_peers in agent-manifest.json: "http://localhost:8181"
+  tools of the calling agent: "http://localhost:8181/ride_agent"
+  link_labels in the .hocon: "http://localhost:8181/ride_agent": "Mobility Desk" (suggested; write your own)
+  Tool name the model sees: ride_agent
+
+OK: http://localhost:8181/ride_agent can be called from http://127.0.0.1:8180.

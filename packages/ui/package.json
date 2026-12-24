@@ -1,0 +1,1 @@
+{"name":"@thirdturn/ui","private":true,"license": "MIT","version":"0.2.0","type":"module","exports":{"./*":"./src/*"},"dependencies":{"@fontsource-variable/geist":"^5.3.1","@fontsource-variable/mona-sans":"^5.3.1","@thirdturn/domain":"*","react":"^19.3.1"}}

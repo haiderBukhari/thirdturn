@@ -1,0 +1,18 @@
+# Secrets. Only the empty example belongs in Git.
+.env*
+!.env.example
+
+# Made by a build or a run
+node_modules
+dist
+build
+!ThirdTurn-Engineering-Kit/build
+.data
+.vercel
+*.log
+
+# This computer only
+.DS_Store
+.claude
+ThirdTurn-Claude-*.txt
+ThirdTurn-Master-Blueprint.pdf

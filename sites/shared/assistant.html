@@ -1,0 +1,14 @@
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading" data-greeting="__GREETING__" data-site="__SITE__">
+  <header><svg width="34" height="34" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#2340d6"/><path d="M7.200 7.500v11M12.600 7.500v11M20.400 18.200 16.600 7.800" fill="none" stroke="#fff" stroke-width="2.700" stroke-linecap="round"/></svg>
+    <div><h2 id="assistant-heading" tabindex="-1">Ask __BRAND__</h2><p id="assistant-status" role="status">Connecting the assistant…</p></div>
+    <button id="ask-close" class="ghost" type="button" aria-label="Close the assistant"><svg class="icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
+  <div id="call" class="call" data-state="off" hidden>
+    <p class="call-pitch"><b>Rather talk?</b>An AI voice answers. No recording is kept here. Do not say real patient details.</p>
+    <button id="call-start" class="primary" type="button"><svg class="icon" width="17" height="17" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 2.5h2.3l1.1 2.9-1.5 1.1a8.4 8.4 0 0 0 4.4 4.4l1.1-1.5 2.9 1.1v2.3c0 .5-.4.9-.9.9A10.3 10.3 0 0 1 2.300 3.400c0-.5.4-.9.9-.9Z"/></svg>Start a call</button>
+    <div id="call-live" class="call-live" hidden><span id="call-wave" class="call-wave" aria-hidden="true"></span><p><b id="call-state" role="status"></b><span id="call-time">0:00</span></p>
+      <span class="call-buttons"><button id="call-mute" type="button" aria-pressed="false">Mute</button><button id="call-skip" type="button" hidden>Skip</button><button id="call-end" class="call-end" type="button">End call</button></span></div>
+    <p id="call-note" class="call-note" role="alert" hidden></p>
+  </div>
+  <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
+  <details class="assistant-about"><summary>About this agent and your words</summary><p>__ABOUT__</p><p>Your messages and what the tools read here go to Otari, which runs the AI model. This site pays, so you need no key. On a call, ElevenLabs turns your speech into text and the answer into speech, under its own data rules. All data is synthetic.</p></details>
+</section>

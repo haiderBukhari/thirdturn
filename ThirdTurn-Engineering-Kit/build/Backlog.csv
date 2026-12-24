@@ -1,0 +1,31 @@
+﻿ID,Target date,Priority,Deliverable,Depends on,Done when,Blueprint page
+TT-01,2026-12-24,Core,Run the synthetic experiments,,Reproduce all 24576 comparisons and review policy trade-offs,20
+TT-02,2026-12-24,Core,Pin the upstream reference runtime,,"Record Git commit and dependency licenses, keep credentials out of repository",12
+TT-03,2026-12-25,Core,Create one synthetic clinic room,TT-01,Reload restores scoped visit state and reset invalidates old sessions,15
+TT-04,2026-12-25,Core,Mount the browser network with Otari as default,TT-02 TT-03,Real Otari call chooses read_case and the UI uses its result,12
+TT-05,2026-12-25,Core,First public conformance run,TT-04,"Store full output and fix manifest, CORS and input discovery before more UI",28
+TT-06,2026-12-26,Core,Deploy mobility website and reference bridge,TT-02,"Provider has an assistant, a working read and a separately editable arrival",11
+TT-07,2026-12-26,Core,Link mobility as an approved peer,TT-04 TT-06,A denied call causes no partner contact. An allowed call sees a fresh version,13
+TT-08,2026-12-27,Core,Validate facts before using an offer,TT-07,The appointment plan changes between 08:50 and 08:51 for a semantic reason,14
+TT-09,2026-12-27,Core,Measure the minimum shift,TT-08,"Otari selects the correct read, the solver finds 10 min, no key goes to peers",19
+TT-10,2026-12-28,Core,Build the before-and-after desk,TT-09,Opening moves to Feb 4 only on proper evidence and no unsupported claim appears,9
+TT-11,2026-12-28,Core,Create role-scoped private proposals,TT-03 TT-10,Each patient sees only their own old and proposed booking,8
+TT-12,2026-12-29,Core,Enforce a refusal and revision invalidation,TT-11,Bilal declines and all earlier votes expire. Jo may skip the blocked date,6
+TT-13,2026-12-29,Core,Create dispatcher tab and phone invitation,TT-06 TT-07,One scoped dispatcher session can update only that room. Invites expire,10
+TT-14,2026-12-29,Core,Add a revision event stream and refresh path,TT-13,"Duplicated or stale notices do not change an offer, manual refresh succeeds",16
+TT-15,2026-12-30,Core,Implement durable clinic operation receipts,TT-11 TT-12,Conflict tests and duplicate operation tests use the synthetic database,17
+TT-16,2026-12-31,Core,Handle disconnects during clinic changes,TT-15,A lost response resolves from its receipt without repeating the write,17
+TT-17,2027-01-01,Target,Publish independent imaging service,TT-07,"A scanner outage removes a proposed visit, original outage is flagged",21
+TT-18,2027-01-02,Target,Publish language service,TT-07 TT-12,After Bilal refuses remove coverage on January 14 and verify just Mina can move,21
+TT-19,2027-01-02,Target,Add the partner activity inspector,TT-08 TT-14,"See allowed fields, origin, revision, expiry and safe reasons for a staff role",23
+TT-20,2027-01-03,Target,Build impact report,TT-01 TT-10,"Show first offer, greedy and count-first on the same case with trade-offs",20
+TT-21,2027-01-03,Stretch,Add second-day exercise and paid alternative,TT-10 TT-12,Budget zero excludes the paid route. A late finish invalidates both options,7
+TT-22,2027-01-03,Stretch,Build regional replay after core tests,TT-17 TT-18 TT-20,"Show outage, unresolved count and same-seed comparisons at measured scale",22
+TT-23,2027-01-04,Core,Run manual and keyboard usability checks,TT-12 TT-14,A new reviewer can decline and explain current booking on mobile and desktop,24
+TT-24,2027-01-04,Target,Obtain workflow feedback if available,TT-10,Document anonymized evidence or mark interviews as pending without making claims,25
+TT-25,2027-01-05,Core,Exercise the exact release candidate,TT-05 TT-16 TT-23,Verify the hosted Otari trace with the entrant account and test provider selection independently,28
+TT-26,2027-01-05,Core,Release Open Slots as a community library,TT-01 TT-08 TT-15,"Public link works signed out, examples and tests run without a key",32
+TT-27,2027-01-06,Core,Freeze scenario and run final gate,TT-25 TT-26,"Run against synthetic records, inspect all reviews, live model path and method",28
+TT-28,2027-01-07,Core,Record the working product,TT-27,"Public YouTube link works. Human English explanation, under two minutes and clear rights",29
+TT-29,2027-01-08,Core,Submit early on Devpost,TT-28,"Check real Otari email, observed issue and suggested fix, public Open Slots URL, website, video, text and screenshots",30
+TT-30,2027-01-19,Core,Confirm judging access window,TT-29,Maintain hosting until at least 06:00 Pakistan time Jan 19 and check further requirements,30

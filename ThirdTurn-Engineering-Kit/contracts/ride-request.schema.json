@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ThirdTurn v1 / ride-request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "scenario",
+    "serviceDate",
+    "zone",
+    "from",
+    "to",
+    "arriveBy",
+    "returnFrom",
+    "accessible",
+    "maxFareCADCents"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scenario": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_-]{2,32}$"
+    },
+    "serviceDate": {
+      "type": "string",
+      "format": "date"
+    },
+    "zone": {
+      "const": "America/Toronto"
+    },
+    "from": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_-]{2,32}$"
+    },
+    "to": {
+      "type": "string",
+      "pattern": "^[A-Z0-9_-]{2,32}$"
+    },
+    "arriveBy": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "returnFrom": {
+      "type": "string",
+      "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+    },
+    "accessible": {
+      "const": true
+    },
+    "maxFareCADCents": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20000
+    }
+  }
+}

@@ -1,0 +1,40 @@
+/* People, partners, the reply desks and the patient's own page. */
+.work .ca-people{container-type:inline-size;margin:0 -8px}.ca-people li+li{border-top:1px solid var(--line)}
+.ca-row{display:grid;grid-template-columns:128px minmax(0,1fr) 116px;gap:14px;align-items:center;width:100%;padding:10px 8px;text-align:left}
+button.ca-row{justify-content:initial;min-height:76px;border:0;border-radius:12px;background:none;box-shadow:none;font-weight:400;line-height:20px}button.ca-row:hover:not([aria-pressed=true]){background:var(--sunk)}button.ca-row.ca-row[aria-pressed=true]{background:var(--wash);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.ca-head{font-size:13px;color:var(--quiet);padding-block:0 6px}.ca-head .ca-cal b{font-weight:500;color:var(--soft);padding-left:2px}
+.ca-name{display:flex;flex-direction:column}.ca-name b{font-size:15px;line-height:21px}.ca-name small{font-size:13px;line-height:18px;color:var(--soft)}
+.ca-cal{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0}button .ca-cal{height:50px;align-items:start}
+.ca-cal em{grid-row:1;margin-right:6px;padding:0 9px;border-radius:9px;border:1px solid transparent;font-size:13px;line-height:28px;font-weight:500;overflow:hidden;white-space:nowrap}
+.ca-cal .own{background:var(--surface);border-color:var(--line2)}.ca-cal .can{border:1px dashed var(--quiet);color:var(--soft)}.ca-cal .was{color:var(--quiet);border:1px solid var(--line)}.ca-cal .new{background:var(--accent);color:var(--onaccent)}
+.ca-days{position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(90deg,var(--line2) 1.5px,transparent 0) 0 0/calc(100%/35) 100% round}.ca-days.gained{right:auto;height:14px;background-image:linear-gradient(90deg,var(--accent) 2px,transparent 0)}
+.ca-said .chip{gap:4px}[aria-pressed=true] .ca-said .chip{background:var(--surface)}.ca-said .icon{stroke-width:2.4}
+.ca-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:18px 32px}.ca-two>div{display:flex;flex-direction:column;gap:8px}
+.ca-list{display:flex;flex-direction:column;gap:8px}.ca-list li{display:flex;gap:10px;color:var(--soft)}.ca-list .icon{margin-top:2px;color:var(--quiet)}.ca-list.yes .icon{color:var(--ok);stroke-width:2.2}
+/* partners */
+.ca-partners .ca-row{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,1.25fr)}.ca-cell{color:var(--soft)}.ca-cell>small{display:none}.ca-cell>span{display:flex;gap:6px}.ca-cell em{display:block;font-size:13px;color:var(--quiet);font-weight:400}.ca-cell .icon{margin-top:3px;stroke-width:2.2}.ca-cell.ok{color:var(--ok)}.ca-cell.warn{color:var(--warn)}.ca-cell.accent{color:var(--accent);font-weight:500}
+.section .shead .chip{font-size:13px;color:var(--soft)}.section .shead .chip.accent{color:var(--accent)}
+.ca-quote{font-size:16px;line-height:24px;color:var(--ink);font-weight:500}.ca-pre{margin:0;padding:12px 14px;border-radius:10px;background:var(--ground);font:13px/20px ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.ca-back li{display:flex;gap:12px;padding:10px 0;color:var(--quiet)}.ca-back li+li{border-top:1px solid var(--line)}.ca-back b{display:block;color:var(--ink);font-weight:500}
+/* reply desks inside the clinic */
+.dispatch.ca-desk{gap:12px;border-radius:14px}.ca-desk .ca-trip{font-size:14px;line-height:20px}.ca-desk button.ca-reply{min-height:56px;padding:6px 14px}.ca-desk .ca-full{width:100%;min-height:44px}.ca-listen{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;line-height:20px}.ca-desk .who{gap:8px}
+.ca-codeline .code{color:var(--ink);display:block;padding:8px;border-radius:10px;background:var(--wash);font-size:26px;line-height:34px;letter-spacing:3px;text-align:center}.ca-where{overflow-wrap:anywhere;color:var(--ink)}
+/* the patient's own page */
+.ca-patient .portal{width:min(500px,100%)}.ca-patient .from{font-size:16px}.ca-patient .portal .flag b{display:block}
+.ca-swap{display:grid;grid-template-rows:auto auto 1fr auto;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ca-visit{display:grid;gap:6px;align-content:start;padding:14px 13px;border:1.5px solid var(--line2);border-radius:14px;background:var(--surface)}.ca-visit>span{font-size:16px;line-height:21px;color:var(--soft)}.ca-visit b{font-size:22px;line-height:28px;letter-spacing:-.3px}.ca-visit small{display:block;font-size:16px;line-height:22px;font-weight:400;letter-spacing:0;color:var(--soft)}.ca-visit p{font-size:16px;line-height:22px}
+.ca-visit.new{border-color:var(--accent);background:var(--wash)}.ca-visit.new>span{color:var(--accent);font-weight:500}.ca-visit.old{border-style:dashed}.ca-visit.old b{color:var(--soft);font-weight:500}
+.ca-swap .ca-visit{grid-row:1/4;grid-template-rows:subgrid}.ca-gap{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;gap:4px}.ca-gap span{display:flex;justify-content:space-between;width:50%;height:14px}.ca-gap i{width:2px;border-radius:2px;background:var(--line2)}.ca-gap i:first-child{background:var(--accent)}.ca-gap b{font-weight:500}
+.ca-wait{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:14px;background:var(--ground)}.ca-wait li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px}.ca-wait .icon{margin-top:3px;color:var(--ok);stroke-width:2.4}.ca-wait i{width:14px;height:14px;margin:5px 2px;border:2px solid var(--quiet);border-radius:9px}
+.ca-same{display:flex;flex-direction:column;gap:4px}.ca-same h2{font-size:18px;line-height:24px}.ca-same .facts dt{flex-basis:84px}
+.ca-answer{display:flex;flex-direction:column;gap:10px}.ca-answer button{flex-direction:column;gap:2px;min-height:72px;padding:12px;border:1.5px solid var(--ink);border-radius:14px;font-size:16px;line-height:22px}.ca-answer b{font-size:18px;line-height:24px}.ca-answer span{font-weight:400;color:var(--soft)}
+.ca-patient .demonext{padding:0 16px}
+/* On one column, the panel with the next step follows the list it belongs to. */
+@media(max-width:1120px){.split.ca-page{align-content:start;gap:22px;padding:30px 28px 40px}.ca-page>.work{display:contents}.ca-page>.panel{margin:0;order:1}.ca-page>.work>.section~.section{order:2}}
+@media(max-width:860px){.split.ca-page{padding:22px 14px 28px;gap:18px}}
+@container(max-width:600px){
+.ca-row{grid-template-columns:minmax(0,1fr) auto;gap:10px}.ca-row .ca-cal{grid-row:2;grid-column:1/-1}.ca-head>span:not(.ca-cal){display:none}.ca-head.ca-row .ca-cal{grid-row:1}
+.ca-cal em{margin-right:3px;padding:0 6px}
+.ca-partners .ca-row{grid-template-columns:minmax(0,1fr);gap:4px}.ca-partners .ca-head{display:none}.ca-cell{display:grid;grid-template-columns:120px minmax(0,1fr)}.ca-cell em{display:inline;margin-left:6px}.ca-cell>small{display:block;font-size:13px;color:var(--quiet);font-weight:400}}
+@container(max-width:400px){.ca-cal em{margin-right:2px;padding:0;text-align:center;letter-spacing:-.3px}.ca-head .ca-cal b{padding:0;text-align:center}}
+@media(max-width:860px){.ca-page .pfoot>span:empty{display:none}.ca-page .pfoot>span:empty~button{flex:1 1 auto;padding:0 12px}}

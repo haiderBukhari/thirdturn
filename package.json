@@ -1,0 +1,30 @@
+{
+  "name": "thirdturn",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "services"
+  ],
+  "scripts": {
+    "db": "node scripts/db.mjs start",
+    "db:stop": "node scripts/db.mjs stop",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/db.mjs start && node --env-file-if-exists=.env services/src/server.ts",
+    "start:phone": "node scripts/db.mjs start && node --env-file-if-exists=.env services/src/server.ts --phone",
+    "typecheck": "npm run typecheck -w apps/clinic && npm run typecheck -w apps/partner && npm run typecheck -w services",
+    "test": "node --test packages/domain/test/*.test.ts && node scripts/db.mjs start && node --test services/test/*.test.ts",
+    "conformance": "node scripts/conformance.mjs",
+    "test:browser": "npm run build && node --test --test-concurrency=3 --test-timeout=90000 e2e/*.test.mjs",
+    "build:vercel": "node scripts/build-vercel.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "^4.14.1",
+    "playwright-core": "^1.66.1"
+  }
+}

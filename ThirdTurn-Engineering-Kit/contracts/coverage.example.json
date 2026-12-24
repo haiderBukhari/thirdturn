@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "scenario": "DEMO_A7",
+  "serviceDate": "2027-01-14",
+  "zone": "America/Toronto",
+  "coverageId": "I14",
+  "revision": 5,
+  "language": "UR",
+  "available": true,
+  "start": "08:45",
+  "end": "12:15",
+  "expiresAt": "2027-01-04T15:02:00Z"
+}

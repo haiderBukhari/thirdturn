@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "scenario": "DEMO_A7",
+  "serviceDate": "2027-01-07",
+  "zone": "America/Toronto",
+  "from": "ZONE_A",
+  "to": "STOP_C",
+  "arriveBy": "08:50",
+  "returnFrom": "12:15",
+  "accessible": true,
+  "maxFareCADCents": 0
+}
