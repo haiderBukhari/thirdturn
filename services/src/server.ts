@@ -27,7 +27,8 @@ async function file(site: Site, path: string, req: IncomingMessage, res: ServerR
     body = await readFile(real)
   } catch { throw new HttpError(404, 'NOT_FOUND') }
   const headers: Record<string, string> = { 'content-type': types[extname(real)] ?? 'application/octet-stream', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer',
-    'cache-control': name.startsWith('/assets/') ? 'public, max-age=31536000, s-maxage=31536000, immutable' : 'no-cache' }
+    'cache-control': name.startsWith('/assets/') ? 'public, max-age=31536000, s-maxage=31536000, immutable' : 'no-cache',
+    'vercel-cdn-cache-control': 'max-age=31536000' } // Vercel keeps copies near visitors and drops them on every deployment. Browsers never see this line.
   if (publicFiles(site).has(name)) headers['access-control-allow-origin'] = '*'
   if (name === '/runtime/sandbox-worker.js') headers['content-security-policy'] = "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'"
   // Pages people act on cannot be framed. The bridge page must stay framable: that is how a linked site reads a fact.

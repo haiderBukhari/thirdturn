@@ -59,5 +59,5 @@ export async function start() {
   }
 }
 // Private pages, such as one patient's own view or a dispatcher's desk, never load an assistant.
-if (document.querySelector('#assistant') && ['/', '/app'].includes(location.pathname)) await start()
+if (document.querySelector('#assistant') && ['/', '/app'].includes(location.pathname)) void start() // The page never waits for the assistant.
 else document.querySelector('#assistant')?.remove()

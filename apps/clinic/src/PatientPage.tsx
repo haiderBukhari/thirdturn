@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Mark } from '@thirdturn/ui/ui.tsx'
+import { Mark, Stuck } from '@thirdturn/ui/ui.tsx'
 import { usePatient, type Tell } from './desk.ts'
 import { Patient } from './views/Patient.tsx'
 import './views/care.css'
@@ -16,6 +16,6 @@ export function PatientPage() {
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id) }, [])
   const p = usePatient(link, tell)
   if (!link || p.gone) return <div className="surface ca-patient"><main className="portal"><div><p className="from"><Mark />Demo clinic</p><h1>This link no longer works.</h1><p className="lead" role="status">Please contact the clinic for a new one. An old link never changes a booking.</p></div></main></div>
-  if (!p.case) return <div className="opening"><Mark /><p role="status">Opening your visit…</p></div>
+  if (!p.case) return note ? <Stuck text={note} /> : null // With nothing here, the page's own waiting screen shows.
   return <><Patient c={p.case} now={now} decide={d => p.decide(p.case!, d)} />{note && <div className="toast bad" role="alert"><p>{note}</p></div>}</>
 }

@@ -1,10 +1,10 @@
 # For judges
 
-Replace CLINIC-ADDRESS after deployment. The homepage is at CLINIC-ADDRESS, and the application opens directly at **CLINIC-ADDRESS/app**. No account is needed. You play every role.
+The homepage is at https://thirdturn.vercel.app, and the application opens directly at **https://thirdturn.vercel.app/app**. No account is needed. You play every role.
 
 **Three minutes, without the assistant**
 
-1. Open CLINIC-ADDRESS/app, or press **Launch Interactive Demo** on the homepage for a short picture story first. A bar at the bottom explains each step and a "Click here" marker shows what to press next. **Play it for me** runs the steps by itself, and stops wherever permission or the dispatcher's own site is needed. Press **Find the smallest change**, then **Review the request**.
+1. Open https://thirdturn.vercel.app/app, or press **Launch Interactive Demo** on the homepage for a short picture story first. A bar at the bottom explains each step and a "Click here" marker shows what to press next. **Play it for me** runs the steps by itself, and stops wherever permission or the dispatcher's own site is needed. Press **Find the smallest change**, then **Review the request**.
 2. Press **Don't contact** once. Activity shows that nothing was sent. Review it again and press **Allow contact**.
 3. Press **Open the dispatcher in a new tab**. That is a different website. Offer **08:51** and watch the clinic. Then offer **08:50**.
 4. Open Bilal's view and keep the current visit. Open the other three and accept.

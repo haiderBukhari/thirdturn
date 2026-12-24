@@ -6,6 +6,8 @@
 
 **One cancelled clinic visit can help several people. ThirdTurn finds the smallest change that makes it possible, asks permission, and moves people earlier only if each of them agrees.**
 
+**Try it: [thirdturn.vercel.app](https://thirdturn.vercel.app)**, or go straight to [the clinic desk](https://thirdturn.vercel.app/app). No account or key is needed, and all data is synthetic.
+
 An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/), built on the official [agentic web runtime](https://github.com/cognizant-ai-labs/agentic-web). It is scheduling support with made-up people and dates, never medical advice.
 
 [The problem](#the-problem) · [See it work](#see-it-work) · [Architecture](#architecture) · [Agents](#the-agents) · [Safety](#safety-rules-kept-in-code) · [Run it](#run-it) · [Tests](#tests) · [Limits](#what-is-real-and-what-is-not)
@@ -181,7 +183,7 @@ Results from December 24, 2026, on one computer:
 | What | Command | Result |
 | --- | --- | --- |
 | Scheduling rules and server, on real PostgreSQL | `npm test` | 84 of 84 pass |
-| Everything a person does, in real Chrome | `npm run test:browser` | 50 of 50 pass |
+| Everything a person does, in real Chrome | `npm run test:browser` | 51 of 51 pass |
 | Types | `npm run typecheck` | No errors |
 | Official challenge checker, 4 sites and 3 partner links | `npm run conformance` | All pass, with a real model answer on every site. It warns that local addresses are not HTTPS |
 
@@ -198,7 +200,7 @@ Every result, and what real model runs got wrong, is in [STATUS.md](STATUS.md).
 | A real AI model and real speech, when keys are set | Same day and Outage drill run in the browser only |
 | Permission, answers and receipts stored in PostgreSQL | Sign-in. In the demo, one visitor plays every role |
 
-- **It is not online yet.** The Vercel build has only been run on a local computer.
+- **It is online, but new.** The official checker passes on the public addresses. The full story with three people has only been tested locally.
 - **No clinic has used it,** and we make no claim about health outcomes.
 - An AI answer usually takes 20 to 40 seconds.
 - Calls have not been tried by a person, on a phone or in Safari. A screen reader has not been tried either.

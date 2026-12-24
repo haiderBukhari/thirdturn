@@ -1,8 +1,10 @@
 # ThirdTurn status
 
-December 24, 2026. Milestones 1 to 6 of 9 in [PLAN.md](PLAN.md) are built and tested on this computer. Milestone 7, a real model through the owner's Otari account, works locally and still has to be repeated on the public address. Server keys, live voice calls and the Vercel and Neon build are done locally too. Milestones 8 and 9 need the owner's accounts and approval.
+December 24, 2026. Milestones 1 to 6 of 9 in [PLAN.md](PLAN.md) are built and tested on this computer. Milestone 7, a real model through the owner's Otari account, works locally and on the public address; the owner's Otari trace still has to be saved. Server keys, live voice calls and the Vercel and Neon build are done locally too. Milestones 8 and 9 need the owner's accounts and approval.
 
-**Not done, and not claimed:** nothing is deployed or submitted, and no person outside the project has tried it.
+**Online:** [thirdturn.vercel.app](https://thirdturn.vercel.app), on Vercel with a Neon database. On December 24, 2026 the official checker passed on all four public sites and three partner links, with a real model answering on each. The full story has not been run on the public address yet.
+
+**Not done, and not claimed:** nothing is submitted, and no person outside the project has tried it.
 
 ## Run it
 
@@ -53,7 +55,7 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 | Suite | Command | Result |
 | --- | --- | --- |
 | Domain rules and services on PostgreSQL | `npm test` | 84 of 84 pass (54 domain, 30 service) |
-| Real Chrome, separate browser sessions | `npm run test:browser` | 50 of 50 pass in about 50 seconds, three files at a time. Running ten files at once overloaded this computer and three files failed; they passed with less load |
+| Real Chrome, separate browser sessions | `npm run test:browser` | 51 of 51 pass in about 50 seconds, three files at a time. Running ten files at once overloaded this computer and three files failed; they passed with less load |
 | Official site checker, 4 sites | `npm run conformance` | All pass, with a local-http warning. **A real model answered on all 4 sites.** Each run spends a few model calls. Full output is in `reports/` |
 | Official partner link check, 3 links | same command | All pass |
 | Supplied kit | `node --test` in the kit | 28 of 28 pass. 24,576 comparisons identical to the supplied evidence |
@@ -108,10 +110,9 @@ What building the calls found, all fixed: a sound clip that was too big broke th
 - The QR code has been read by software, not by a real phone. `npm run start:phone` has not been tried with one.
 - Not tried with a screen reader. Automated accessibility checks do not replace that.
 - Calls were tested in Chrome with a pretend microphone, not with a person, Safari or a phone. There is no real phone number: a call happens in the page.
-- The bundled function has not run on Vercel, and the app has not run on Neon.
 - Devpost and JMIR pages refused automated reading. Check the rules, the deadline and the study figure by hand.
 - Offers last 10 minutes here, not the 2 minutes in `rehearsal.mjs`, so a judge has time to read.
 
 ## Next executable step
 
-Follow [docs/Deploy.md](docs/Deploy.md): a Vercel project, a Neon database, four addresses, and new keys. Then run `npm run conformance` with the public addresses.
+Push the faster opening and the new waiting screen, let Vercel redeploy, then run the full story on the public address: three people, a refusal, a decline and one receipt.

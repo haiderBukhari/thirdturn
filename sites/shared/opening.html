@@ -1,0 +1,16 @@
+<script>
+// Runs before the first paint, so the waiting screen already has the shape and colour of the page behind it.
+{ const d = document.documentElement, p = location.pathname
+  d.dataset.open = d.dataset.site || p === '/patient' ? 'page' : p === '/app' || location.hash.startsWith('#/') ? 'app' : 'home'
+  try { if (localStorage.getItem('tt-look') === 'dark') d.dataset.look = 'dark' } catch { /* White it is. */ } }
+</script>
+<div id="root"></div>
+<div class="opening">
+  <div class="op-shell" aria-hidden="true"><div><b></b><i></i><i></i><i></i><i></i><i></i><i></i></div><div></div></div>
+  <div class="op-now" role="status">
+    <svg class="turning" viewBox="4 4 18 18" aria-hidden="true"><path d="M7.200 7.500v11"/><path d="M12.600 7.500v11"/><path d="M20.400 18.200 16.600 7.800"/></svg>
+    <p class="op-home">ThirdTurn</p><p class="op-app">Opening the clinic desk</p><p class="op-page">Opening the page</p>
+    <p class="op-slow">This is taking longer than usual. Check your connection, or reload the page.</p>
+    <noscript><p>This page needs JavaScript. Turn it on in your browser settings, then reload.</p></noscript>
+  </div>
+</div>

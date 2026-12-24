@@ -1,10 +1,10 @@
 import { AnimatePresence, MotionConfig, motion } from 'motion/react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { names, type Person } from '@thirdturn/domain/kit.ts'
 import { currentPlan, isFresh, phase, votable, type Action } from '@thirdturn/domain/room.ts'
 import { scenarios, type Scenario } from '@thirdturn/domain/selfcheck.ts'
-import { Chip, Icon, Mark, ease, type IconName } from '@thirdturn/ui/ui.tsx'
+import { Chip, Icon, Mark, Stuck, Waiting, ease, type IconName } from '@thirdturn/ui/ui.tsx'
 import { patientCase } from '@thirdturn/domain/patient.ts'
 import { Home } from './home/Home.tsx'
 import { LIVE, useLive, useLocal, usePatient, type Desk, type Live, type Saved, type Tell } from './desk.ts'
@@ -49,6 +49,7 @@ export function App({ saved }: { saved?: Saved }) {
   const launched = useRef(false)
   const enter = (on: boolean) => { launched.current = on; try { history.pushState(null, '', LIVE ? on ? '/app' : '/' : on ? '#/openings' : ' ') } catch { /* Sandboxed frames may refuse. */ } change(() => setOpen(on)); scrollTo(0, 0) }
   useEffect(() => { const back = () => setOpen(inApp()); addEventListener('popstate', back); return () => removeEventListener('popstate', back) }, [])
+  useLayoutEffect(() => { document.documentElement.dataset.open = open ? 'app' : 'home' }, [open])
   useEffect(() => { document.title = open ? 'ThirdTurn clinic desk' : 'ThirdTurn' }, [open])
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
   const tell: Tell = useCallback((text, bad = false) => setNotice(text ? { text, bad } : null), [])
@@ -59,14 +60,14 @@ export function App({ saved }: { saved?: Saved }) {
     if (!open) hot?.snapshot?.(() => ({ site: 2, view: 'home' }))
   }, [open])
   if (!open) return <Home launch={() => enter(true)} />
-  if (!desk) return <div className="opening"><Mark /><p role="status">{notice?.text ?? 'Opening the clinic desk…'}</p></div>
+  if (!desk) return notice ? <Stuck text={notice.text} /> : null // With nothing here, the page's own waiting screen shows.
   return <Shell saved={saved} desk={desk} launched={launched.current} notice={notice} setNotice={setNotice} tell={tell} leave={() => enter(false)} />
 }
 function LivePatient({ who, live, now, tell, presenter }: { who: Person; live: Live; now: number; tell: Tell; presenter: Presenter }) {
   const [link, setLink] = useState<string | null>(null)
   useEffect(() => { let on = true; setLink(null); void live.link(who).then(l => { if (on) setLink(l) }); return () => { on = false } }, [who, live.generation])
   const p = usePatient(link, tell)
-  return p.case ? <Patient c={p.case} now={now} decide={d => p.decide(p.case!, d)} presenter={presenter} /> : <div className="opening"><Mark /><p role="status">Opening this person’s own view…</p></div>
+  return p.case ? <Patient c={p.case} now={now} decide={d => p.decide(p.case!, d)} presenter={presenter} /> : <Waiting text="Opening this person’s own view" />
 }
 /** The guide is on until someone hides it, and stays hidden for them after that. */
 const remembered = () => { try { return localStorage.getItem('tt-guide') !== 'off' } catch { return true } }

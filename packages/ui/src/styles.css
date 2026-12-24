@@ -128,7 +128,23 @@ summary{cursor:pointer;font-weight:500;padding:6px 0;list-style:none;display:fle
 .links{display:flex;flex-direction:column;align-items:flex-start;gap:8px}.rules li>span{flex:none}
 
 /* live build: opening screen, pairing, partner sites, assistant */
-.opening{min-height:100vh;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center}
+.waiting,.stuck{min-height:60vh;display:flex;flex-direction:column;gap:18px;align-items:center;justify-content:center;padding:24px;text-align:center}.stuck{min-height:100vh}.stuck p{max-width:44ch;font-size:16px;line-height:24px}
+/* The waiting screen. It is in the page itself, so it shows before any code has loaded. */
+.opening{display:none}#root:empty+.opening{display:grid;position:fixed;inset:0;overflow:hidden;background:var(--surface);color:var(--ink)}
+.opening>*{grid-area:1/1}.op-now{place-self:center;position:relative;display:flex;flex-direction:column;align-items:center;gap:20px;padding:24px;text-align:center;animation:op-in .4s .12s both}
+.op-now p{color:var(--soft);font-size:16px;line-height:24px}.op-home,.op-app,.op-page,.op-shell{display:none}[data-open=home] .op-home,[data-open=app] .op-app,[data-open=page] .op-page{display:block}
+.op-now .op-slow{position:absolute;top:100%;width:min(34ch,84vw);font-size:15px;animation:op-late .4s 9s both}
+.turning{width:52px;height:52px;fill:none;stroke:var(--accent);stroke-width:2.7;stroke-linecap:round;overflow:visible}
+.turning path{animation:op-rise 2.2s cubic-bezier(.3,.7,.2,1) infinite;transform-origin:50% 18.500px}.turning path:nth-child(2){animation-delay:.12s}.turning path:nth-child(3){transform-origin:18.500px 13px;animation-name:op-turn;animation-delay:.24s}
+[data-open=home] #root:empty+.opening{background:#2340d6;color:#fff}[data-open=home] .opening .turning{width:104px;height:104px;stroke:#fff}
+[data-open=home] .op-now p{color:#dfe6ff}[data-open=home] .op-now .op-home{color:#fff;font-family:"Mona Sans",Geist,Arial,sans-serif;font-size:32px;line-height:38px;font-weight:600;font-stretch:106%;letter-spacing:-.6px}
+[data-open=app] #root:empty+.opening{background:var(--ground)}[data-open=app] .op-now{left:116px}
+[data-open=app] .op-shell{display:grid;grid-template-columns:232px minmax(0,1fr);height:100dvh}.op-shell b,.op-shell i{display:block;border-radius:8px;background:var(--active)}
+.op-shell>div:first-child{padding:22px 22px 0;display:grid;gap:22px;align-content:start}.op-shell>div:first-child i{height:12px;width:62%}.op-shell>div:first-child i:nth-of-type(even){width:44%}.op-shell>div:first-child b{width:118px;height:26px;margin-bottom:14px}
+.op-shell>div:last-child{margin:8px 8px 8px 0;border-radius:16px;background:var(--canvas);box-shadow:var(--lift)}
+@keyframes op-in{from{opacity:0}}@keyframes op-late{from{opacity:0;visibility:hidden}}@keyframes op-rise{0%{transform:scaleY(.35);opacity:.35}22%,82%{transform:none;opacity:1}100%{transform:scaleY(.35);opacity:.35}}@keyframes op-turn{0%,18%{transform:rotate(20deg);opacity:.35}46%,82%{transform:none;opacity:1}100%{transform:rotate(20deg);opacity:.35}}
+@media(max-width:860px){[data-open=app] .op-now{left:0}[data-open=app] .op-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:58px minmax(0,1fr)}.op-shell>div:first-child{padding:16px 14px}.op-shell>div:first-child i{display:none}.op-shell>div:last-child{margin:0;border-radius:18px 18px 0 0}}
+@media(prefers-reduced-motion:reduce){.turning path{animation:none}}
 a{color:var(--accent);text-underline-offset:3px}a.button{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border:1px solid var(--line2);border-radius:7px;color:var(--ink);font-weight:500;text-decoration:none}a.button:hover{background:var(--ground)}
 input:not([type]){font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line2);border-radius:7px;min-height:40px;padding:0 12px;width:100%}
 .pair{display:flex;flex-direction:column;gap:12px;align-items:stretch}.pair .text{align-self:flex-start}.pairbtns{display:flex;gap:10px;flex-wrap:wrap}

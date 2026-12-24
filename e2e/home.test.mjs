@@ -33,6 +33,20 @@ test('each refusal shows the replanned result, and 1,024 patterns agree', { time
   await click(p, 'say-no'); await p.locator('.choice', { hasText: 'Nothing was sent' }).waitFor(); await click(p, 'ask-again', 'desk-scan', 'say-yes'); await p.locator('.choice', { hasText: 'January 7 at 09:00' }).waitFor()
   assert.deepEqual(p.partnerRequests, [], 'the homepage itself contacts no partner')
 })
+test('the page opens before the assistant, behind one waiting screen', { timeout: 40_000 }, async () => {
+  const c = await sys.browser.newContext(), p = await c.newPage(), screen = () => p.locator('.opening').isVisible()
+  let more; const held = new Promise(ok => { more = ok })
+  await p.route(/\/runtime\//, () => {}) // The assistant never arrives.
+  await p.route(/\/api\/room$/, r => held.then(() => r.continue()))
+  await p.goto(origins.clinic + '/app', { waitUntil: 'commit' })
+  await p.getByText('Opening the clinic desk').waitFor(); assert.equal(await p.getByText('taking longer').isVisible(), false)
+  more(); await p.locator('.shell').waitFor(); assert.equal(await screen(), false)
+  await p.goto(origins.clinic, { waitUntil: 'commit' }); await heading(p, 'What could ten minutes change?'); assert.equal(await screen(), false)
+  // A clinic server that does not answer gets a way forward, not an endless wait.
+  await p.route(/\/api\/room$/, r => r.abort()); await p.goto(origins.clinic + '/app', { waitUntil: 'commit' })
+  await heading(p, 'This page could not open.'); await p.getByRole('button', { name: 'Try again' }).waitFor()
+  await c.close()
+})
 test('launch, back, the direct address and old links', { timeout: 40_000 }, async () => {
   const p = await visit(); await click(p, 'launch'); await heading(p, 'January 7 is open'); await p.locator('.tr-story[open]').waitFor(); await click(p, 'story-skip'); assert.equal(new URL(p.url()).pathname, '/app')
   await click(p, 'view-reports'); await click(p, 'home'); await heading(p, 'What could ten minutes change?'); assert.equal(p.url(), origins.clinic + '/')
