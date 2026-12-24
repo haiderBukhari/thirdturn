@@ -20,7 +20,7 @@ Page check: turn C ended: the page showed the answer.
 Page check: the real request, visit 1 of up to 3.
 Page check: the real request's message sent: "Hello. Please reply in one short sentence." Waiting for the page (up to 2 minutes).
 Page check: the real request's turn ended: the page showed the answer.
-Page check:   sent to 127.0.0.1, model alibaba/qwen3.8-flash; it answered 200 with a reply from the model alibaba/qwen3.8-flash.
+Page check:   sent to 127.0.0.1, model google/gemini-2.5-flash; it answered 200 with a reply from the model google/gemini-2.5-flash.
 Conformance check, published files: http://127.0.0.1:8180/
 Read: http://127.0.0.1:8180/agent-manifest.json (200)
 Read: http://127.0.0.1:8180/links.json (200)

@@ -28,6 +28,16 @@ test('find_shift and check_plans report the solver, not a guess', () => {
   assert.equal(read('check_plans', agreed()).days_gained, 28)
   assert.equal(read('find_shift', act(newRoom(), { type: 'facts', patch: { scanner7: false } }, T)).found, false)
 })
+test('read_case alone answers what is wrong, what would fix it and what to press', () => {
+  const now = (r: Room) => String(read('read_case', r).next_step_for_the_visitor)
+  assert.match(String(read('read_case', newRoom()).smallest_fix), /10 minutes earlier, by 08:50\. Then 4 people .* 28 days/)
+  assert.match(now(newRoom()), /Find the smallest change/); assert.match(now(asked()), /dispatcher’s desk/); assert.match(now(agreed()), /Confirm/)
+  assert.match(now(run(asked(), { type: 'offer', arrive: 530 })), /Open (Mina|Bilal|Jo|Noor)’s view/)
+  assert.match(String(read('read_case', newRoom()).in_the_way), /arrives at 09:00, but check-in closes at 08:50, so Mina would be 10 minutes too late/)
+  const voting = read('read_case', run(asked(), { type: 'offer', arrive: 530 }))
+  assert.deepEqual([voting.in_the_way, voting.said_yes], ['nothing', 'nobody yet']); assert.match(String(voting.proposed_moves), /Mina from Jan 14 to Jan 7/)
+  assert.match(String(read('check_plans', newRoom()).note), /earlier shuttle can still help/)
+})
 test('after a lost reply only the receipt tool claims an outcome', () => {
   const r = act(agreed(), { type: 'loseReply', on: true }, T), lost = act(r, { type: 'confirm', id: 'OP-1', rev: r.rev, staff: true }, T)
   assert.match(String(read('read_case', lost).bookings_changed), /unknown/)

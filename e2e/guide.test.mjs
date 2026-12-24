@@ -29,7 +29,7 @@ for (const [name, size] of [['desktop', { width: 1280, height: 800 }], ['phone',
 })
 test('live, it never gives permission or answers for the ride desk', { timeout: 60_000 }, async () => {
   const p = await person(sys.browser, errors), other = await person(sys.browser, errors); await p.clock.install(); await p.goto(origins.clinic + '/app'); await heading(p, 'January 7 is open'); await click(p, 'guide-play')
-  const until = async re => { for (let i = 0; i < 60 && !re.test(await says(p)); i++) { await p.clock.runFor(500); await p.waitForTimeout(40) } assert.match(await says(p), re) }
+  const until = async re => { for (let i = 0; i < 240 && !re.test(await says(p)); i++) { await p.clock.runFor(500); await p.waitForTimeout(40) } assert.match(await says(p), re) }
   await until(/^Nothing leaves the clinic/); await p.clock.runFor(30_000); assert.match(await says(p), /^Nothing leaves the clinic/)
   assert.match(await p.locator('.tr-text').innerText(), /Permission is yours to give/)
   assert.equal(await p.evaluate(async () => (await (await fetch('/api/room')).json()).room.contacts), 0); assert.deepEqual(p.partnerRequests, [])

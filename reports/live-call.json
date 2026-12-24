@@ -1,40 +1,30 @@
 {
-  "when": "2026-12-24T12:35:58.753Z",
+  "when": "2026-12-24T14:42:01.569Z",
   "asked": "What is the smallest change that would fill January seventh, and how many people could move?",
-  "seconds": 85,
+  "seconds": 34,
   "page_errors": [],
   "steps": [
     {
-      "at": 19461,
+      "at": 19780,
       "path": "/api/voice/hear",
       "status": 200,
       "heard": "What is the smallest change that would fill January 7th, and how many people could move?"
     },
     {
-      "at": 21526,
+      "at": 22014,
       "path": "/api/ai/v1/chat/completions",
       "status": 200
     },
     {
-      "at": 24795,
+      "at": 24381,
       "path": "/api/ai/v1/chat/completions",
       "status": 200
     },
     {
-      "at": 27535,
-      "path": "/api/ai/v1/chat/completions",
-      "status": 200
-    },
-    {
-      "at": 63847,
-      "path": "/api/ai/v1/chat/completions",
-      "status": 200
-    },
-    {
-      "at": 67719,
+      "at": 25694,
       "path": "/api/voice/say",
       "status": 200,
-      "spoken": "The clinic’s planner says the smallest change is the shuttle arriving ten minutes earlier, at 8:50 Toronto instead of 9:00, which four waiting patients could use. That's still only a proposal, with nothing booked and no dispatcher or patient having agreed yet."
+      "spoken": "Mina’s shuttle needs to arrive 10 minutes earlier, by 8:50. This would allow 4 people to move to an earlier date."
     }
   ]
 }

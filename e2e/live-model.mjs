@@ -63,7 +63,7 @@ const guard = setTimeout(() => { stop = true; console.log('Stopped at the time l
 try {
   await staff.goto(origins.clinic + '/app')
   await click(staff, 'ask')
-  await staff.locator('#assistant-status', { hasText: 'Connected' }).waitFor()
+  await staff.locator('#assistant-status', { hasText: 'Ready' }).waitFor()
   if (process.env.ONLY) await ask(process.env.ONLY, 'allow')
   else {
     await ask('Why is January 7 still empty, and what is the smallest change that would help?')

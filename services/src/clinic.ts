@@ -110,7 +110,7 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
   }
   const nudge = (room: string) => { void hint(room).catch(e => console.error('clinic events:', e.message)) }
   // One process hears its own changes at once. This finds the ones made by another.
-  const look = setInterval(() => { for (const room of listeners.keys()) nudge(room) }, process.env.VERCEL ? 1500 : 5000)
+  const look = setInterval(() => { for (const room of listeners.keys()) nudge(room) }, process.env.VERCEL ? 1000 : 5000)
   const beat = setInterval(() => { for (const set of listeners.values()) for (const l of set) l.res.write(': still here\n\n') }, 20_000)
   look.unref(); beat.unref()
 
@@ -141,6 +141,13 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
     const t = cookie(c.req, staffCookie)
     const [row] = t ? await db.q<Row>('SELECT * FROM rooms WHERE token_hash = $1 AND expires_at > now()', [hash(t)]) : []
     return row ?? (() => { throw new HttpError(401, 'FORBIDDEN') })()
+  }
+  const invite = (row: Row, partner: PartnerSite, generation: number) => {
+    if (!partners.includes(partner)) return fail('BAD_INPUT')
+    if (generation !== row.generation) return fail('OLD_ROOM')
+    if (row.state.asked[partner] === undefined) return fail('NO_REQUEST')
+    limit(`invite:${row.id}`, 20)
+    return call(partner, origins[partner], '/api/invites', { scenario: row.scenario })
   }
   /** Locks the room, applies `f`, and stores the result with everything it implies, or changes nothing at all. */
   const change = async (id: string, generation: number, f: (r: Room, row: Row, sql: Sql) => Promise<Room>) => {
@@ -242,13 +249,18 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
       })
       return { ...view(out.row, out.room), answered }
     }],
-    ['POST', /^\/api\/invite$/, async c => {
-      const row = await staffRoom(c), partner = c.body.partner as PartnerSite
-      if (!partners.includes(partner)) return fail('BAD_INPUT')
-      if (generationOf(c) !== row.generation) return fail('OLD_ROOM')
-      if (row.state.asked[partner] === undefined) return fail('NO_REQUEST')
-      limit(`invite:${row.id}`, 20)
-      return call(partner, origins[partner], '/api/invites', { scenario: row.scenario })
+    ['POST', /^\/api\/invite$/, async c => invite(await staffRoom(c), c.body.partner as PartnerSite, generationOf(c))],
+    // The same invitation as a plain link. A script that opens a tab can be blocked without a word; a link cannot.
+    // Only this site's own pages carry the cookie (SameSite=Strict), and all it does is hand staff a fresh one-time address.
+    ['GET', /^\/api\/go\/(mobility|imaging|language)$/, async (c, partner) => {
+      try {
+        const made = await invite(await staffRoom(c), partner as PartnerSite, Number(c.url.searchParams.get('g')))
+        c.res.writeHead(302, { location: String(made.url), 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' }).end()
+      } catch (e) {
+        const known = e instanceof HttpError ? e : new HttpError(500, 'SERVER')
+        c.res.writeHead(known.status, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(`<!DOCTYPE html><html lang="en"><meta name="viewport" content="width=device-width"><title>The desk could not open</title><body style="font:18px/1.6 system-ui;max-width:34em;margin:18vh auto;padding:0 24px"><h1 style="font-size:30px;line-height:1.2">The desk could not open.</h1><p>${known.message === 'TOO_MANY' ? 'It was opened many times in a short while. Wait a minute, then press the button again.' : 'This request has changed or ended since the button was drawn. Close this tab, reload the clinic page and press the button again.'}</p><p>Nothing was sent and no booking was changed.</p><p><a href="/app">Open the clinic page</a></p></body></html>`)
+      }
+      return undefined
     }],
     ['GET', /^\/api\/events$/, async c => {
       const row = await staffRoom(c), set = listeners.get(row.id) ?? new Set<Listener>(), me: Listener = { res: c.res }

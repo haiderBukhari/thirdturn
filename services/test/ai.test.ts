@@ -23,7 +23,7 @@ before(async () => {
 })
 after(async () => { await sql.end(); await t.end(); service.closeAllConnections(); service.close() })
 const chat = (body: object = {}, headers: Record<string, string> = {}, site = 'clinic') => fetch(`${t.origins[site as 'clinic']}/api/ai/v1/chat/completions`, { method: 'POST',
-  headers: { 'content-type': 'application/json', origin: t.origins[site as 'clinic'], ...headers }, body: JSON.stringify({ model: 'alibaba/qwen3.8-flash', messages: [{ role: 'user', content: 'hi' }], ...body }) })
+  headers: { 'content-type': 'application/json', origin: t.origins[site as 'clinic'], ...headers }, body: JSON.stringify({ model: 'google/gemini-2.5-flash', messages: [{ role: 'user', content: 'hi' }], ...body }) })
 
 test('the server adds the key, streams the reply, and forwards nothing else the page sent', async () => {
   const r = await chat({ user: 'someone', max_tokens: 9_000_000 }, { authorization: 'Bearer visitor-key', cookie: 'tt_clinic_staff=private' })

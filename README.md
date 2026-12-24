@@ -200,9 +200,9 @@ Every result, and what real model runs got wrong, is in [STATUS.md](STATUS.md).
 | A real AI model and real speech, when keys are set | Same day and Outage drill run in the browser only |
 | Permission, answers and receipts stored in PostgreSQL | Sign-in. In the demo, one visitor plays every role |
 
-- **It is online, but new.** The official checker passes on the public addresses. The full story with three people has only been tested locally.
+- **It is online, but new.** The official checker and the full three-browser story pass on the public addresses. No person outside the project has tried it yet.
 - **No clinic has used it,** and we make no claim about health outcomes.
-- An AI answer usually takes 20 to 40 seconds.
+- An AI answer usually takes 2 to 7 seconds, and can be slower when the model provider is busy.
 - Calls have not been tried by a person, on a phone or in Safari. A screen reader has not been tried either.
 
 ## Find your way around

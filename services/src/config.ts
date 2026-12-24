@@ -11,7 +11,7 @@ export const origins: Record<Site, string> = {
   imaging: env.IMAGING_ORIGIN ?? 'http://[::1]:8183', language: env.LANGUAGE_ORIGIN ?? 'http://[::1]:8184'
 }
 /** The one model the site pays for. Every published network names it. */
-export const MODEL = 'alibaba/qwen3.8-flash'
+export const MODEL = 'google/gemini-2.5-flash' // Compared on eight real questions on December 24: every answer right, in 3 to 6 seconds. Slower models think for up to 20.
 export const networkOf: Record<Site, string> = { clinic: 'clinic', mobility: 'ride_agent', imaging: 'scan_agent', language: 'language_agent' }
 export const toolOf: Record<PartnerSite, string> = { mobility: 'read_ride_offer', imaging: 'read_scan_window', language: 'read_coverage' }
 export const secure = origins.clinic.startsWith('https:')

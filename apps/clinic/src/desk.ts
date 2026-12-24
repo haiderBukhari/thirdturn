@@ -14,7 +14,7 @@ export interface Invite { url: string; phoneUrl: string | null; joinAt: string; 
 export interface PartnerSite { origin: string; network: string; tool: string }
 /** What only the live build can do. */
 export interface Live {
-  partners: Record<Partner, PartnerSite>; phone: boolean; generation: number; connected: boolean
+  partners: Record<Partner, PartnerSite>; phone: boolean; generation: number; connected: boolean; /** The partner whose reply is being checked right now. */ reading: Partner | null
   check: (p: Partner, revision?: number, quiet?: boolean) => Promise<void>
   invite: (p: Partner) => Promise<Invite | null>
   link: (who: Person) => Promise<string | null>
@@ -46,7 +46,19 @@ export function useLocal(saved: Saved | undefined, tell: Tell): Desk {
   return { room, now, send, reset, origin: origin.current, live: null }
 }
 
+// Every change goes to a server that may be far away. The page shows at once that a press was heard.
+let working = 0, pressed: Element | null = null
+if (LIVE) addEventListener('click', e => { pressed = (e.target as Element).closest?.('button') ?? null }, true)
+const busy = (on: boolean, button: Element | null) => {
+  working += on ? 1 : -1; document.documentElement.classList.toggle('working', working > 0)
+  if (on) button?.setAttribute('data-working', ''); else button?.removeAttribute('data-working')
+}
 export async function api(method: string, path: string, body?: unknown, bearer?: string): Promise<Record<string, unknown>> {
+  if (method === 'GET' || path === '/api/room') return ask(method, path, body, bearer)
+  const button = pressed; pressed = null; busy(true, button)
+  try { return await ask(method, path, body, bearer) } finally { busy(false, button) }
+}
+async function ask(method: string, path: string, body?: unknown, bearer?: string): Promise<Record<string, unknown>> {
   let r: Response
   try { r = await fetch(path, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) }, body: body ? JSON.stringify(body) : undefined }) }
   catch { throw new Error('OFFLINE') }
@@ -57,18 +69,26 @@ export async function api(method: string, path: string, body?: unknown, bearer?:
 }
 interface View { generation: number; now: number; room: Room; phone: boolean; partners: Record<Partner, PartnerSite>; answered?: boolean }
 
+interface Bridge { connect: () => Promise<void>; request: (type: string, body: unknown) => Promise<Record<string, unknown>>; dispose: () => void }
+const bridges = new Map<string, Promise<Bridge>>()
+/** One connection per partner, opened only after staff allowed that contact and kept for the replies that follow. */
+const bridgeTo = (p: PartnerSite, brand: string) => {
+  const open = async () => {
+    const path = '/runtime/action-transport.js', { ActionBridgeClient } = await import(/* @vite-ignore */ path) as { ActionBridgeClient: new (url: string, brand: string) => Bridge }
+    const client = new ActionBridgeClient(`${p.origin}/bridge/action-bridge.html`, brand); await client.connect(); return client
+  }
+  if (!bridges.has(p.origin)) { const made = open(); made.catch(() => bridges.delete(p.origin)); bridges.set(p.origin, made) }
+  return bridges.get(p.origin)!
+}
 /** Runs the partner's own published read, on the partner's origin, through the official action bridge. No model is involved. */
 async function readBridge(p: PartnerSite, brand: string, reference: string): Promise<Record<string, unknown>> {
-  const path = '/runtime/action-transport.js'
-  const { ActionBridgeClient } = await import(/* @vite-ignore */ path) as { ActionBridgeClient: new (url: string, brand: string) => { connect: () => Promise<void>; request: (type: string, body: unknown) => Promise<Record<string, unknown>>; dispose: () => void } }
-  const client = new ActionBridgeClient(`${p.origin}/bridge/action-bridge.html`, brand)
-  try { await client.connect(); return await client.request('execute', { name: p.tool, args: { reference }, requestId: crypto.randomUUID(), slyData: {} }) }
-  catch { throw new Error('UNREACHABLE') } finally { client.dispose() }
+  try { return await (await bridgeTo(p, brand)).request('execute', { name: p.tool, args: { reference }, requestId: crypto.randomUUID(), slyData: {} }) }
+  catch { void bridges.get(p.origin)?.then(b => b.dispose(), () => {}); bridges.delete(p.origin); throw new Error('UNREACHABLE') }
 }
 
 export function useLive(tell: Tell): Desk | null {
   const at = useRef<View | null>(null), skew = useRef(0), clock = () => Date.now() + skew.current
-  const [view, setView] = useState<View | null>(null), [now, setNow] = useState(Date.now), [connected, setConnected] = useState(false)
+  const [view, setView] = useState<View | null>(null), [now, setNow] = useState(Date.now), [connected, setConnected] = useState(false), [reading, setReading] = useState<Partner | null>(null)
   const queue = useRef<Promise<unknown>>(Promise.resolve()), links = useRef<{ generation: number; made: Promise<Record<Person, string>> } | null>(null)
   const take = (v: Record<string, unknown>) => {
     const next = v as unknown as View, was = at.current
@@ -91,6 +111,7 @@ export function useLive(tell: Tell): Desk | null {
   const reset = useCallback((then: Action[] = []) => { void run(async () => { try { take(await api('POST', '/api/reset', {})); for (const a of then) await post(a) } catch (e) { await failed(e) } }) }, [])
   const check = useCallback((p: Partner, _hint = 0, quiet = false) => run(async () => {
     const v = at.current!
+    setReading(p)
     try {
       if (v.room.asked[p] === undefined) throw new Error('NO_REQUEST')
       const read = await readBridge(v.partners[p], p, v.room.scenario)
@@ -98,7 +119,7 @@ export function useLive(tell: Tell): Desk | null {
       const out = await api('POST', '/api/read', { generation: v.generation, partner: p, revision: Number(read.revision ?? 0) })
       take(out)
       if (!quiet) tell(out.answered ? '' : 'No reply yet. The dispatcher has not answered.')
-    } catch (e) { await failed(e) }
+    } catch (e) { await failed(e) } finally { setReading(null) }
   }), [])
 
   useEffect(() => {
@@ -132,6 +153,10 @@ export function useLive(tell: Tell): Desk | null {
     }
   }), [])
 
+  // Staff said yes to this partner, so its connection is made ready before the reply comes.
+  const ride = view?.room.step === 'contacted'
+  useEffect(() => { if (ride) void bridgeTo(at.current!.partners.mobility, 'mobility').catch(() => {}) }, [ride])
+
   // The assistant's tools and consent answers go through this page's own session, never around it.
   useEffect(() => {
     if (!view) return
@@ -158,7 +183,7 @@ export function useLive(tell: Tell): Desk | null {
     }
   }, [!view])
 
-  return view ? { room: view.room, now, send, reset, origin: 0, live: { ...extra, partners: view.partners, phone: view.phone, generation: view.generation, connected } } : null
+  return view ? { room: view.room, now, send, reset, origin: 0, live: { ...extra, partners: view.partners, phone: view.phone, generation: view.generation, connected, reading } } : null
 }
 
 /** One patient's own session. It asks the server for that person's case and cannot see the room. */

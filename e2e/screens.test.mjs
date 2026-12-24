@@ -28,7 +28,7 @@ for (const look of ['light', 'dark']) test(`no WCAG A or AA problem found by axe
   await click(staff, 'back-desk', 'open-conditions'); bad.push(...await audit(staff, 'conditions'))
   await click(staff, 'close-drawer', 'ask'); bad.push(...await audit(staff, 'assistant'))
   // The technical trace is the runtime's own markup in our colors. Every text in it must be readable.
-  await staff.locator('#agent-app .ns-devtoggle').click(); await staff.locator('#agent-app .ns-dev').waitFor(); await staff.waitForTimeout(300)
+  await staff.locator('#ask-more > summary').click(); await staff.locator('#agent-app .ns-devtoggle').click(); await staff.locator('#agent-app .ns-dev').waitFor(); await staff.waitForTimeout(300)
   bad.push(...await staff.evaluate(async () => (await window.axe.run('#agent-app .ns-dev', { runOnly: ['color-contrast'] })).violations.flatMap(v => v.nodes.map(n => `trace ${n.target} ${n.any[0]?.message}`))))
   for (const s of ['mobility', 'imaging', 'language']) { await other.goto(origins[s]); await other.locator('h1').waitFor(); bad.push(...await audit(other, s)) }
   assert.deepEqual(bad, [])

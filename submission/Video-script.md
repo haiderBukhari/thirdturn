@@ -15,4 +15,4 @@ Read it in your own voice over the real product. Reset the room first. Keep the 
 | 1:36 | **Confirm**, receipt | "Staff confirm once. One change, one receipt, even if the network drops." |
 | 1:44 | Four sites side by side | "Four websites, four agents, and people in charge. This is ThirdTurn. All data is synthetic." |
 
-A model answer takes 20 to 40 seconds. Cut the wait and say on screen that it was cut. Check that your ElevenLabs plan allows its voice in a public video.
+A model answer takes about 2 to 7 seconds. If you cut the wait, say on screen that it was cut. Check that your ElevenLabs plan allows its voice in a public video.

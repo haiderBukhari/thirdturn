@@ -1,6 +1,6 @@
-<section id="assistant" class="assistant" aria-labelledby="assistant-heading" data-greeting="__GREETING__" data-site="__SITE__">
+<section id="assistant" class="assistant" aria-labelledby="assistant-heading" data-greeting="__GREETING__" data-site="__SITE__" data-ideas="__IDEAS__">
   <header><svg width="34" height="34" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#2340d6"/><path d="M7.200 7.500v11M12.600 7.500v11M20.400 18.200 16.600 7.800" fill="none" stroke="#fff" stroke-width="2.700" stroke-linecap="round"/></svg>
-    <div><h2 id="assistant-heading" tabindex="-1">Ask __BRAND__</h2><p id="assistant-status" role="status">Connecting the assistant…</p></div>
+    <div><h2 id="assistant-heading" tabindex="-1">__TITLE__</h2><p class="ask-purpose">__PURPOSE__</p></div>
     <button id="ask-close" class="ghost" type="button" aria-label="Close the assistant"><svg class="icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15"/></svg></button></header>
   <div id="call" class="call" data-state="off" hidden>
     <p class="call-pitch"><b>Rather talk?</b>An AI voice answers. No recording is kept here. Do not say real patient details.</p>
@@ -9,6 +9,8 @@
       <span class="call-buttons"><button id="call-mute" type="button" aria-pressed="false">Mute</button><button id="call-skip" type="button" hidden>Skip</button><button id="call-end" class="call-end" type="button">End call</button></span></div>
     <p id="call-note" class="call-note" role="alert" hidden></p>
   </div>
-  <div id="agent-app"><div data-ns-slot="header"></div><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div><div data-ns-slot="settings"></div></div>
-  <details class="assistant-about"><summary>About this agent and your words</summary><p>__ABOUT__</p><p>Your messages and what the tools read here go to Otari, which runs the AI model. This site pays, so you need no key. On a call, ElevenLabs turns your speech into text and the answer into speech, under its own data rules. All data is synthetic.</p></details>
+  <div id="agent-app"><div class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
+    <details id="ask-more" class="assistant-about"><summary><span id="assistant-status" role="status">Connecting…</span><span>How this works</span></summary>
+    <p>__ABOUT__</p><p>Your messages and what the tools read here go to Otari, which runs the AI model. This site pays, so you need no key. On a call, ElevenLabs turns your speech into text and the answer into speech, under its own data rules. All data is made up.</p>
+    <div data-ns-slot="header"></div><details><summary>AI model settings</summary><div data-ns-slot="settings"></div></details></details></div>
 </section>

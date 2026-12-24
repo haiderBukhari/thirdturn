@@ -15,12 +15,12 @@ await Promise.all([vite('apps/clinic'), vite('apps/clinic', '--mode', 'live'), v
 
 const shell = await readFile(root + 'sites/shared/assistant.html', 'utf8')
 const escape = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
-async function site(name, { app, network, about, brand, greeting, queries, agent, actions, peers, files }) {
+async function site(name, { app, network, about, brand, title, purpose, ideas, greeting, queries, agent, actions, peers, files }) {
   const out = `${root}dist/${name}/`, net = networkOf[name]
   await mkdir(out + 'bridge', { recursive: true })
   await cp(`${root}apps/${app}/build/`, out, { recursive: true })
   const page = (await readdir(out)).includes('live.html') ? 'live.html' : 'index.html'
-  const html = (await readFile(out + page, 'utf8')).replace('<!--assistant-->', shell).replaceAll('__SITE__', name).replaceAll('__BRAND__', escape(brand)).replaceAll('__ABOUT__', escape(about)).replaceAll('__GREETING__', escape(greeting))
+  const html = (await readFile(out + page, 'utf8')).replace('<!--assistant-->', shell).replaceAll('__SITE__', name).replaceAll('__BRAND__', escape(brand)).replaceAll('__ABOUT__', escape(about)).replaceAll('__GREETING__', escape(greeting)).replaceAll('__TITLE__', escape(title)).replaceAll('__PURPOSE__', escape(purpose)).replaceAll('__IDEAS__', escape(JSON.stringify(ideas)))
   if (page !== 'index.html') await rm(out + page)
   await Promise.all([
     writeFile(out + 'index.html', html), cp(skill + 'runtime', out + 'runtime', { recursive: true }), cp(root + 'sites/shared/site.js', out + 'site.js'), cp(root + 'sites/shared/call.js', out + 'call.js'), cp(root + 'sites/shared/voice', out + 'voice', { recursive: true, filter: f => !/hello-/.test(f) || f.endsWith(`hello-${name}.mp3`) }),
@@ -47,9 +47,10 @@ export function registerActions(actions) {
 `
 const clinic = clinicNetwork(origins)
 await Promise.all([
-  site('clinic', { app: 'clinic', network: clinic, about: clinic.metadata.description, brand: 'ThirdTurn Clinic', greeting: 'I can explain why January 7 is still empty and ask partners for facts, with your permission each time. I cannot change a booking.', queries: clinic.metadata.sample_queries, agent: 'clinic_desk', actions: ['read_case', 'check_plans', 'find_shift', 'read_receipt'],
+  site('clinic', { app: 'clinic', network: clinic, about: clinic.metadata.description, brand: 'ThirdTurn Clinic', title: 'Ask ThirdTurn', purpose: 'Explains this cancelled visit and what to press next. It never books anything.', ideas: ['What is going on with January 7?', 'What should I do next?', 'Who would come sooner, and when?', 'Ask the ride desk for its current offer'],
+    greeting: 'Hi! A patient cancelled January 7 and the clinic wants to fill it. Ask me what is in the way, what would fix it, or what to do next. If you want a fact from the ride, scan or interpreter desk, I will ask for your permission first.', queries: clinic.metadata.sample_queries, agent: 'clinic_desk', actions: ['read_case', 'check_plans', 'find_shift', 'read_receipt'],
     peers: Object.keys(partners).map(k => origins[k]), files: { 'site-actions.js': await readFile(root + 'sites/clinic/site-actions.js', 'utf8') } }),
-  ...Object.entries(partners).map(([name, p]) => site(name, { app: 'partner', network: partnerNetwork(p), about: p.about, brand: p.brand, greeting: p.greeting, queries: p.queries, agent: p.agent, actions: [p.action],
+  ...Object.entries(partners).map(([name, p]) => site(name, { app: 'partner', network: partnerNetwork(p), about: p.about, brand: p.brand, title: `Ask the ${p.brand}`, purpose: p.purpose, ideas: p.ideas, greeting: p.greeting, queries: p.queries, agent: p.agent, actions: [p.action],
     files: { 'site-actions.js': action(p, ''), 'bridge/bridge-actions.js': action(p, ` availability: 'bridge', callerOrigins: ${JSON.stringify([origins.clinic])},`) } }))
 ])
 console.log('Built dist/clinic, dist/mobility, dist/imaging, dist/language and apps/clinic/dist/index.html.')

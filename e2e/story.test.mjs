@@ -34,13 +34,24 @@ test('three people, three browsers: refusal, 08:51, 08:50, a decline, separate a
   assert.deepEqual(errors, [])
 })
 
+test('the button opens the dispatcher’s desk in a new tab, more than once, and says so when it cannot', { timeout: 60_000 }, async () => {
+  const staff = await person(sys.browser, errors); await staff.goto(origins.clinic + '/app')
+  // A page that may not open tabs by script, as with a popup blocker. The button is a link, so it still works.
+  await staff.evaluate(() => { window.open = () => null }); await desk(staff)
+  const opens = async () => { const [tab] = await Promise.all([staff.context().waitForEvent('page'), click(staff, 'open-mobility')]); await heading(tab, 'Can Route A arrive earlier'); return tab }
+  const first = await opens(); assert.equal(new URL(first.url()).hash, ''); await staff.getByText('opened in another tab').waitFor()
+  await first.close(); const second = await opens(); await click(second, 'offer-530'); await heading(staff, 'Four people could come earlier')
+  const old = await staff.context().newPage(); await old.goto(`${origins.clinic}/api/go/mobility?g=999`); await heading(old, 'The desk could not open')
+  const stranger = await person(sys.browser, []); assert.equal((await stranger.goto(`${origins.clinic}/api/go/mobility?g=1`)).status(), 401)
+  assert.deepEqual(errors, [])
+})
 test('the assistant: a no sends nothing, a yes is the same consent, and a new fact is read', { timeout: 60_000 }, async () => {
   const staff = await person(sys.browser, errors), dispatcher = await person(sys.browser, errors), seen = await standIn(staff)
   await staff.goto(origins.clinic + '/app'); await heading(staff, 'January 7 is open')
   const reads = await staff.evaluate(async () => Object.fromEntries(await Promise.all(['read_case', 'check_plans', 'find_shift', 'read_receipt'].map(async n => [n, await globalThis.thirdturn.read(n)]))))
   assert.match(JSON.stringify(reads.find_shift), /10/); for (const [n, r] of Object.entries(reads)) assert.ok(Object.keys(r).length > 1, n)
   await click(staff, 'ask')
-  await staff.locator('#assistant-status', { hasText: 'Connected' }).waitFor() // No key is asked for: this site pays.
+  await staff.locator('#assistant-status', { hasText: 'Ready' }).waitFor() // No key is asked for: this site pays.
   const ask = async (text = 'What ride can the mobility desk offer?') => { await staff.fill('#ns-input', text); await staff.press('#ns-input', 'Enter') }
   const answer = text => staff.locator('#ns-msgs .ns-msg.bot', { hasText: text }).last().waitFor()
   const contacts = () => staff.evaluate(async () => (await (await fetch('/api/room')).json()).room.contacts)
@@ -59,7 +70,7 @@ test('the assistant: a no sends nothing, a yes is the same consent, and a new fa
   assert.ok(partnerSaw && !/Mina|Bilal|Noor/.test(partnerSaw), 'the partner’s agent never receives a name')
   assert.ok(seen.every(s => s.to === origins.clinic && s.key === null), 'every model request goes through the clinic’s own server, without a key')
   // A visitor may still use their own account. Then their key goes to the provider and never to this site.
-  const n = seen.length; await staff.locator('#agent-app summary', { hasText: 'AI model' }).first().click().catch(() => {}); await staff.fill('#ns-key', 'stand-in-not-a-real-key'); await click(staff, 'ns-apply'); await staff.waitForLoadState()
+  const n = seen.length; await staff.locator('#ask-more > summary').click(); await staff.locator('#ask-more summary', { hasText: 'AI model settings' }).click(); await staff.fill('#ns-key', 'stand-in-not-a-real-key'); await click(staff, 'ns-apply'); await staff.waitForLoadState()
   if (!await staff.locator('#ns-input').isVisible()) await click(staff, 'ask')
   await ask('Say nothing'); await answer('The model sent an empty reply')
   assert.ok(seen.length > n && seen.slice(n).every(s => s.to !== origins.clinic && s.key === 'Bearer stand-in-not-a-real-key'), JSON.stringify(seen.slice(n).map(s => s.to)))

@@ -2,7 +2,7 @@
 
 December 24, 2026. Milestones 1 to 6 of 9 in [PLAN.md](PLAN.md) are built and tested on this computer. Milestone 7, a real model through the owner's Otari account, works locally and on the public address; the owner's Otari trace still has to be saved. Server keys, live voice calls and the Vercel and Neon build are done locally too. Milestones 8 and 9 need the owner's accounts and approval.
 
-**Online:** [thirdturn.vercel.app](https://thirdturn.vercel.app), on Vercel with a Neon database. On December 24, 2026 the official checker passed on all four public sites and three partner links, with a real model answering on each. The full story has not been run on the public address yet.
+**Online:** [thirdturn.vercel.app](https://thirdturn.vercel.app), on Vercel with a Neon database. On December 24, 2026 the official checker passed on all four public sites and three partner links, with a real model answering on each. The full story also passed there in three separate browsers, with a scripted stand-in for the model in the assistant part.
 
 **Not done, and not claimed:** nothing is submitted, and no person outside the project has tried it.
 
@@ -54,12 +54,12 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Domain rules and services on PostgreSQL | `npm test` | 84 of 84 pass (54 domain, 30 service) |
-| Real Chrome, separate browser sessions | `npm run test:browser` | 51 of 51 pass in about 50 seconds, three files at a time. Running ten files at once overloaded this computer and three files failed; they passed with less load |
+| Domain rules and services on PostgreSQL | `npm test` | 85 of 85 pass (55 domain, 30 service) |
+| Real Chrome, separate browser sessions | `npm run test:browser` | 52 of 52 pass in about 50 seconds, three files at a time. Running ten files at once overloaded this computer and three files failed; they passed with less load |
 | Official site checker, 4 sites | `npm run conformance` | All pass, with a local-http warning. **A real model answered on all 4 sites.** Each run spends a few model calls. Full output is in `reports/` |
 | Official partner link check, 3 links | same command | All pass |
 | Supplied kit | `node --test` in the kit | 28 of 28 pass. 24,576 comparisons identical to the supplied evidence |
-| Bundled Vercel function, over https | story, assistant and homepage tests against the bundle | 7 of 7 pass |
+| Bundled Vercel function, over https | story, assistant and homepage tests against the bundle | 9 of 9 pass |
 | Types | `npm run typecheck` | Clean |
 
 The homepage tests compare all 31 arrival times and every single refusal on screen with the solver. The Chrome tests also cover the full story with three people, the assistant's consent card, keyboard only with reduced motion, no sideways scrolling at 360 px, axe WCAG A and AA rules in light and dark, the offline file, and reading the QR code back. The assistant test uses a scripted stand-in at the network edge, not an AI.
@@ -68,7 +68,7 @@ The homepage tests compare all 31 arrival times and every single refusal on scre
 
 `e2e/live-model.mjs` asks the published assistant five questions in Chrome, through the owner's Otari EU account. These ran before the server held the key. 123 model calls cost about 0.04 US dollars. Traces without the key are in `reports/live-otari*.json`.
 
-| Question | `alibaba/qwen3.8-flash`, our default |
+| Question | `alibaba/qwen3.8-flash`, our first default |
 | --- | --- |
 | Why is January 7 empty, and what would help? | Correct: 10 minutes, 08:50, 4 people, 28 days |
 | Can mobility get Mina there earlier? (permission refused) | Says nothing was contacted. The record shows 0 contacts |
@@ -83,11 +83,13 @@ What these runs found, all fixed:
 - An empty model reply left the visitor with no message.
 - After one refusal, the assistant would not ask again when told to.
 
-Still true: answers take 20 to 40 seconds, and 3 of the 123 calls failed at the gateway with HTTP 502. Wording varies between runs and is not always tidy.
+3 of those 123 calls failed at the gateway with HTTP 502.
+
+**Then the default model changed to `google/gemini-2.5-flash`.** The owner tried the assistant online and found it slow and confusing. They were right: answers took 9 to 20 seconds, were full of codes, and one said nothing would help when something would. The instructions and the facts it reads were rewritten, and eight real questions were compared across models. Gemini got all eight right in 3 to 6 seconds. `mistralai/mistral-small-4` was cheaper but got two wrong. On the real pages, nine more questions, including after a ride offer and on two partner sites, were answered correctly in 1 to 6 seconds. One answer costs about 0.001 US dollars, roughly twice as much as before. Wording still varies between runs.
 
 ## Real calls on December 24
 
-`e2e/live-call.mjs` made two real calls: a synthetic Mac voice asked through a pretend microphone, ElevenLabs heard and spoke, and the real model answered. Both times the question was heard correctly and the answer was right: 10 minutes, 08:50, 4 people. The first answer was too long to listen to, so spoken answers are now asked to be two sentences. The answers took 22 and 48 seconds, nearly all of it the model. Short spoken updates fill the wait. No person has spoken to it yet.
+`e2e/live-call.mjs` made two real calls: a synthetic Mac voice asked through a pretend microphone, ElevenLabs heard and spoke, and the real model answered. Both times the question was heard correctly and the answer was right: 10 minutes, 08:50, 4 people. The first answer was too long to listen to, so spoken answers are now asked to be two sentences. Those answers took 22 and 48 seconds, nearly all of it the model. A third call with the new model gave a short, correct answer in a few seconds. Short spoken updates fill the wait. No person has spoken to it yet.
 
 Found on the guided demo and module work, all fixed: some buttons were rebuilt every second and could lose a click, and the clinic missed the first change from the imaging and interpretation desks until **Check now** was pressed.
 
@@ -115,4 +117,4 @@ What building the calls found, all fixed: a sound clip that was too big broke th
 
 ## Next executable step
 
-Push the faster opening and the new waiting screen, let Vercel redeploy, then run the full story on the public address: three people, a refusal, a decline and one receipt.
+Try the public site with a real phone and one person from outside the project. Then save the owner's Otari trace and record the video.

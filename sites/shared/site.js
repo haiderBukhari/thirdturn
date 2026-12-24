@@ -1,6 +1,16 @@
 // Mounts the official runtime, unmodified, in this page's assistant panel. The page works without it.
 const status = document.querySelector('#assistant-status'), app = document.querySelector('#agent-app')
 const greeting = document.querySelector('#assistant').dataset.greeting
+const more = document.querySelector('#ask-more')
+// The runtime opens its own settings when it needs a key. The drawer around them has to open too.
+app?.addEventListener('toggle', e => { if (e.target.matches?.('.ns-settings') && e.target.open) more.open = true }, true)
+/** Questions to press, for anyone who does not know what to ask. They go through the same box as typed ones. */
+const offerIdeas = () => {
+  const row = document.createElement('div'); row.className = 'ask-ideas'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', 'Questions you can ask')
+  row.append(...JSON.parse(document.querySelector('#assistant').dataset.ideas).map(text => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text
+    b.addEventListener('click', () => { document.querySelector('#ns-input').value = text; document.querySelector('#ns-send').click() }); return b }))
+  document.querySelector('#agent-app .ns-inputbar').before(row); document.querySelector('#ns-input').placeholder = 'Ask a question'
+}
 let call // The live call, when this site offers one.
 const open = on => { if (!on) call?.end() // Closing the panel hangs up. Nothing listens out of sight.
   document.body.classList.toggle('asking', on); document.querySelector('#ask')?.setAttribute('aria-expanded', String(on)) }
@@ -41,8 +51,12 @@ export async function start() {
       return result
     }
     const needsKey = () => !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === 'demo')
-    status.textContent = needsKey() ? 'The assistant needs your own AI provider key. Add it under AI model settings. Everything else on this page works without it.' : 'Connected.'
+    status.textContent = needsKey() ? 'Needs your own AI key' : 'Ready'
     if (!needsKey()) { const first = document.querySelector('#ns-msgs .ns-msg.bot'); if (first) first.textContent = greeting }
+    else more.open = true
+    offerIdeas()
+    const connected = document.querySelector('#agent-app .ns-action-list')?.closest('details'); if (connected) more.append(connected) // Kept, one step away.
+    if (!needsKey()) document.body.classList.add('can-ask')
     globalThis.thirdturnAssistant = { engine, needsKey }
     if (globalThis.MediaRecorder && navigator.mediaDevices && (await fetch('/api/voice').then(r => r.json(), () => ({}))).on) {
       const { setUpCall } = await import('./call.js')
@@ -54,7 +68,7 @@ export async function start() {
     }
     dispatchEvent(new Event('thirdturn:assistant'))
   } catch (error) {
-    status.textContent = 'The assistant could not load. You can still use the page directly.'
+    status.textContent = 'Not available'; document.querySelector('.ask-purpose').textContent = 'The assistant could not load. Everything else on this page still works.'
     console.error('Assistant startup failed', error)
   }
 }
