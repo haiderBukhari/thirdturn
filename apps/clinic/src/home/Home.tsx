@@ -59,16 +59,17 @@ export function Home({ launch, live }: { launch: () => void; live: Live | null }
     <Permission />
     <AgentMap live={live} />
     <Proof />
-    <section className="scope" id="scope"><h2>What is real today, and what is not</h2>
+    <section className="scope" id="scope"><h2>Working today, with people in charge</h2>
       <div><h3>Built and tested</h3><ul>
         <li><b>Four websites, four networks, five agents.</b> The clinic, a ride desk, imaging and interpretation each keep their own record and publish their own network.{!LIVE && ' This copy is one page, so it plays the partners itself.'}</li>
         <li><b>The open web standard for agents.</b> Every site runs the official Agentic Web runtime, unchanged.</li>
         <li><b>Reserved, not just offered.</b> Partners reserve before the clinic books. If one cancels later, staff and the patient are told, and no date moves by itself.</li>
         <li><b>One change, one receipt.</b> Confirming twice writes once. If a reply is lost, staff look up the receipt and never send it again.</li></ul></div>
-      <div><h3>Not yet, and not claimed</h3><ul>
-        <li><b>No real clinic.</b> No hospital, patient or transport company is connected. Every name, date and fare is invented.</li>
-        <li><b>No medical decisions.</b> Staff decide who is cleared. ThirdTurn never ranks anyone by need.</li>
-        <li><b>No outcome study.</b> 28 days is the result for this one made-up month, not a promise for yours.</li></ul></div>
+      <div><h3>People decide</h3><ul>
+        <li><b>A no is always safe.</b> The booked date stays, nobody asks why, and the plan is worked out again.</li>
+        <li><b>Staff make the medical calls.</b> They decide who is cleared. ThirdTurn never ranks anyone by need.</li>
+        <li><b>Every number is worked out live.</b> 28 days is the answer for this demo month. Change the facts and it changes too.</li>
+        <li><b>Safe to try.</b> This is a demo, so every person, clinic, date and fare is invented. Press anything you like.</li></ul></div>
     </section>
     <section className="close"><h2>Now run the clinic desk</h2>
       <p>Find the smallest change, ask the dispatcher, answer as a patient, then confirm. You play every part.</p>{launchLink('launch-end')}

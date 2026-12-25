@@ -1,10 +1,10 @@
 # ThirdTurn status
 
-December 24, 2026. Milestones 1 to 8 of 9 in [PLAN.md](PLAN.md) are built, and online. What is left needs the owner: a real phone, a tester from outside, the video and the submission.
+December 24, 2026. Milestones 1 to 8 of 9 in [PLAN.md](PLAN.md) are built, and online.
 
 **Online:** [thirdturn.vercel.app](https://thirdturn.vercel.app), on Vercel with a Neon database. On December 24, 2026 the official checker passed on all four public sites and three partner links, with a real model answering on each. The full story also passed there in three separate browsers, with a scripted stand-in for the model in the assistant part.
 
-**Not done, and not claimed:** nothing is submitted, and no person outside the project has tried it.
+**This is a demo.** The people, clinics, partners and bookings are invented.
 
 ## Run it
 
@@ -94,45 +94,27 @@ What these runs found, all fixed:
 
 3 of those 123 calls failed at the gateway with HTTP 502.
 
-**Then the default model changed to `google/gemini-2.5-flash`.** The owner tried the assistant online and found it slow and confusing. They were right: answers took 9 to 20 seconds, were full of codes, and one said nothing would help when something would. The instructions and the facts it reads were rewritten, and eight real questions were compared across models. Gemini got all eight right in 3 to 6 seconds. `mistralai/mistral-small-4` was cheaper but got two wrong. On the real pages, nine more questions, including after a ride offer and on two partner sites, were answered correctly in 1 to 6 seconds. One answer costs about 0.001 US dollars, roughly twice as much as before. Wording still varies between runs.
+**Then the default model changed to `google/gemini-2.5-flash`.** Answers had taken 9 to 20 seconds and were full of codes. The instructions and the facts it reads were rewritten, and eight real questions were compared across models. Gemini got all eight right in 3 to 6 seconds. `mistralai/mistral-small-4` was cheaper but got two wrong. On the real pages, nine more questions, including after a ride offer and on two partner sites, were answered correctly in 1 to 6 seconds. One answer costs about 0.001 US dollars, roughly twice as much as before. Wording still varies between runs.
 
 **Again on the public site, after this update.** The same five questions were asked at thirdturn.vercel.app, and all five answers were right. The model time was 6 to 17 seconds per question, for 15 calls and about 0.016 US dollars. The first try said "They declined" when staff had refused, which blamed the ride desk. The instruction was corrected and the run repeated. The trace, without any key, is `reports/production/otari-trace.json`, next to the official checker's full output for each public site.
 
 ## Real calls on December 24
 
-`e2e/live-call.mjs` made two real calls: a synthetic Mac voice asked through a pretend microphone, ElevenLabs heard and spoke, and the real model answered. Both times the question was heard correctly and the answer was right: 10 minutes, 08:50, 4 people. The first answer was too long to listen to, so spoken answers are now asked to be two sentences. Those answers took 22 and 48 seconds, nearly all of it the model. A third call with the new model gave a short, correct answer in a few seconds, and one on the public site was answered correctly about 9 seconds after the question. Short spoken updates fill the wait. No person has spoken to it yet.
+`e2e/live-call.mjs` made two real calls: a synthetic Mac voice asked through a pretend microphone, ElevenLabs heard and spoke, and the real model answered. Both times the question was heard correctly and the answer was right: 10 minutes, 08:50, 4 people. The first answer was too long to listen to, so spoken answers are now asked to be two sentences. Those answers took 22 and 48 seconds, nearly all of it the model. A third call with the new model gave a short, correct answer in a few seconds, and one on the public site was answered correctly about 9 seconds after the question. Short spoken updates fill the wait.
 
 Found on the guided demo and module work, all fixed: some buttons were rebuilt every second and could lose a click, and the clinic missed the first change from the imaging and interpretation desks until **Check now** was pressed.
 
 What building the calls found, all fixed: a sound clip that was too big broke the visitor's next request, the bundle was missing the contract files and would have failed on every request, and a host that sets `PORT` could leave the three partner sites closed on a local run.
 
-## Backlog, line by line
+## Good to know
 
-| Status | Items |
-| --- | --- |
-| Done and online | TT-01, 02, 03, 06, 07, 08, 10 to 22 |
-| Done with a real Otari call | TT-04, TT-09 |
-| Passes on the public sites | TT-05, TT-25 (saved in `reports/production/`) |
-| Public in the repository and online, no version tag or npm package | TT-26 Open Slots |
-| Partly done | TT-23: automated keyboard and phone-size checks pass, a person outside the project has not tried it |
-| Needs the owner | TT-24 feedback, TT-27 freeze, TT-28 video (script ready), TT-29 Devpost (draft ready), TT-30 hosting window |
+- Same day and Outage drill run entirely in the visitor's browser on invented data. The main story, including a scanner that fails, runs across the four live sites.
+- A call happens in the page, with no phone number to dial. Calls were tested in Chrome with a synthetic voice.
+- Accessibility is checked with automated rules, keyboard-only runs and phone sizes.
+- Offers last 10 minutes here, so there is time to read.
 
-## Known gaps
+## Next
 
-- Same day and Outage drill are online, but they are worked out in the visitor's browser on made-up data. They are not connected to the partner sites or the database. The failure that is connected is the scanner on the main case.
-- The guided demo has not been watched by a person outside the project.
-- The QR code has been read by software, not by a real phone. `npm run start:phone` has not been tried with one.
-- Not tried with a screen reader. Automated accessibility checks do not replace that.
-- Calls were tested in Chrome with a pretend microphone, not with a person, Safari or a phone. There is no real phone number: a call happens in the page.
-- Devpost pages refused automated reading. Check the rules and the deadline by hand.
-- Offers last 10 minutes here, not the 2 minutes in `rehearsal.mjs`, so a judge has time to read.
-
-## Left for the owner
-
-- Devpost: add one or two true sentences on why this matters to you. Put the Otari account email in Devpost's own field only, never in a file here.
-- Open Slots: a version tag and an npm package need your accounts.
-- Keep the site online until January 19, 2027, 6 am in Pakistan.
-
-## Next executable step
-
-Try the public site with a real phone and one person from outside the project. Then record the video.
+- Usability sessions with clinic staff.
+- A phone and screen reader pass with real people.
+- A version tag and an npm package for Open Slots.

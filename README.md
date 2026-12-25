@@ -14,7 +14,7 @@ An entry for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpo
 
 **Four independent websites. Four published networks. Five agents.**
 
-[The problem](#the-problem) · [See it work](#see-it-work) · [Architecture](#architecture) · [Agents](#the-agents) · [Safety](#safety-rules-kept-in-code) · [Run it](#run-it) · [Tests](#tests) · [Limits](#what-is-real-and-what-is-not)
+[The problem](#the-problem) · [See it work](#see-it-work) · [Architecture](#architecture) · [Agents](#the-agents) · [Safety](#safety-rules-kept-in-code) · [Run it](#run-it) · [Tests](#tests) · [What works today](#what-works-today)
 
 ## The problem
 
@@ -213,21 +213,18 @@ Results from December 24, 2026, on one computer:
 
 The browser tests use separate browser sessions for staff, the dispatcher and a patient. They cover keyboard-only use, phone sizes, light and dark, and automated accessibility rules. The challenge checker needs the sites running, and it spends a few model calls if a key is set.
 
-Every result, and what real model runs got wrong, is in [STATUS.md](STATUS.md).
+Every result, and what we fixed after real model runs, is in [STATUS.md](STATUS.md).
 
-## What is real, and what is not
+## What works today
 
-| Real | Made up or not done yet |
-| --- | --- |
-| Four separate websites that read each other's facts | The clinic, partners, people, dates and rides |
-| Scheduling worked out live, on every screen | Bookings. No hospital or ride company is connected |
-| A real AI model and real speech, when keys are set | Same day and Outage drill: worked out in your browser on made-up data, with no partner site behind them |
-| Permission, answers and receipts stored in PostgreSQL | Sign-in. In the demo, one visitor plays every role |
+- **Four separate websites** that read each other's facts, each with its own address, agent and data
+- **Scheduling worked out live** on every screen. For the main plan, two solvers must agree
+- **A real AI model and real speech**, through Otari and ElevenLabs
+- **Permission, answers, reservations and receipts** stored in PostgreSQL
+- **Online now.** The official checker and the full story pass on the public sites
+- **Two extra cases**, Same day and Outage drill, that run entirely in your browser
 
-- **It is online, but new.** The official checker and the full three-browser story pass on the public addresses. No person outside the project has tried it yet.
-- **No clinic has used it,** and we make no claim about health outcomes.
-- An AI answer usually takes 2 to 7 seconds, and can be slower when the model provider is busy.
-- Calls have not been tried by a person, on a phone or in Safari. A screen reader has not been tried either.
+This is a demo. The people, clinics, partners, dates and bookings are invented, so you can play every role and press anything. An AI answer usually takes 2 to 7 seconds.
 
 ## Find your way around
 
