@@ -27,7 +27,7 @@ test('it suggests ideas, tests a what-if and shows the button, and the case stay
 test('a visitor switches to their own key and back, and that key never reaches this site', { timeout: 60_000 }, async () => {
   const { p, seen } = await start(), key = 'stand-in-not-a-real-key', leaks = []
   p.on('request', r => { if (Object.values(origins).includes(new URL(r.url()).origin) && (r.url() + JSON.stringify(r.headers()) + (r.postData() ?? '')).includes(key) && !(r.headers().cookie ?? '').includes(key)) leaks.push(r.url()) })
-  await p.locator('#ask-ai', { hasText: 'Free AI' }).waitFor(); await click(p, 'ai-change'); await p.locator('#ai-left', { hasText: /left today|Not set up/ }).waitFor()
+  await p.locator('#ask-ai', { hasText: 'Free AI' }).waitFor(); assert.match(await p.locator('#ai-who').innerText(), /^Gemini 2\.5 Flash through Mozilla Otari/); await click(p, 'ai-change'); await p.locator('#ai-left', { hasText: /left today|Not set up/ }).waitFor()
   await click(p, 'ai-own'); await p.locator('#ns-key').waitFor(); await p.evaluate(() => document.querySelector('#ask').click()); assert.ok(await p.locator('#ns-input').isVisible(), 'Ask goes back from the AI choice to the chat')
   // The official checker looks at the key form first and then for the chat. It presses only a button that names the part it shows, and none that starts with "Back".
   assert.deepEqual([await p.locator('#ai-back').getAttribute('aria-controls'), await p.locator('#ask-chat #ns-input').count(), /^(back|close|cancel)/i.test(await p.locator('#ai-back').textContent())], ['ask-chat', 1, false])

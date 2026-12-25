@@ -15,8 +15,8 @@
       <div class="ai-top"><h3 id="ai-heading" tabindex="-1">Choose the AI</h3><button id="ai-back" type="button" aria-controls="ask-chat">Go to the chat</button></div>
       <p>Everything on the page works the same with either one.</p>
       <div class="ai-choices" role="group" aria-label="Which AI answers">
-        <button id="ai-free" type="button" aria-pressed="false"><b>Free AI</b><span>No key needed. This site pays, up to a daily share for each visitor.</span><small id="ai-left"></small></button>
-        <button id="ai-own" type="button" aria-pressed="false"><b>My own key</b><span>Your provider and model, paid by you. Works with Otari, OpenRouter, OpenAI, Google and Groq.</span><small>No daily limit from us</small></button></div>
+        <button id="ai-free" type="button" aria-pressed="false"><b>Free AI</b><span><span id="ai-free-name"></span>No key needed. This site pays, up to a daily share for each visitor.</span><small id="ai-left"></small></button>
+        <button id="ai-own" type="button" aria-pressed="false"><b>My own key</b><span>Your provider and model, paid by you. Works with Mozilla Otari, OpenRouter, OpenAI, Google and Groq.</span><small>No daily limit from us</small></button></div>
       <div id="ai-mine" hidden>
         <p class="ai-safe"><svg class="icon" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6.500a3 3 0 0 1 6 0V9"/></svg><span>Your key stays in this browser. It goes straight to the provider you choose and never to this site’s server.</span></p>
         <div id="ai-now" class="ai-now" hidden><p><b>In use now</b><span id="ai-now-text"></span></p><div><button id="ai-test" type="button">Test this key</button><button id="ai-forget" type="button">Forget this key</button></div><p id="ai-test-note" role="status"></p></div>
@@ -25,6 +25,6 @@
     <div id="ask-chat" class="assistant-panels"><div data-ns-slot="chat"></div><div data-ns-slot="agents"></div></div>
     <div class="ask-foot"><p id="ask-ai" class="ask-ai"><span id="ai-who">AI</span><button id="ai-change" type="button" aria-expanded="false" aria-controls="ai-panel">Change AI</button></p>
     <details id="ask-more" class="assistant-about"><summary><span id="assistant-status" role="status">Connecting…</span><span>How this works</span></summary>
-    <p>__ABOUT__</p><p><b>What it can do.</b> Agents read records, calculate and open screens. No agent has a tool that books, approves or contacts anyone without your yes.</p><p><b>What partners get.</b> Partner scheduling requests exclude patient names, medical information and individual consent decisions.</p><p><b>What the AI service gets.</b> Your messages and what the tools read here go to the AI provider in use: Otari for the free AI, or the one you chose for your own key. On the clinic’s page that includes the made-up names in this demo. On a call, ElevenLabs turns your speech into text and the answer into speech, under its own data rules. All data is made up.</p>
+    <p>__ABOUT__</p><p><b>What it can do.</b> Agents read records, calculate and open screens. No agent has a tool that books, approves or contacts anyone without your yes.</p><p><b>What partners get.</b> Partner scheduling requests exclude patient names, medical information and individual consent decisions.</p><p><b>What the AI service gets.</b> Your messages and what the tools read here go to the AI provider in use: Mozilla Otari for the free AI, or the one you chose for your own key. On the clinic’s page that includes the made-up names in this demo. On a call, ElevenLabs turns your speech into text and the answer into speech, under its own data rules. All data is made up.</p>
     <div data-ns-slot="header"></div></details></div></div>
 </section>

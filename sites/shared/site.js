@@ -88,7 +88,9 @@ const useFree = async forget => {
 }
 const showAi = engine => {
   ai = engine; const own = usesOwn(engine), line = ($('#ns-in-use')?.textContent ?? '').replace(/^In use: /, '')
-  $('#ai-who').textContent = own ? `Your key: ${line}` : engine.publisherFundedLLM ? `Free AI, ${String(engine.top?.network?.config?.llm_config?.model_name ?? '').split('/').at(-1)}` : 'No AI key yet'
+  // The free AI is named in full: the gateway that runs it and the model that answers.
+  const model = String(engine.top?.network?.config?.llm_config?.model_name ?? '').split('/').at(-1).split('-').map(w => w[0]?.toUpperCase() + w.slice(1)).join(' '), free = `${model} through Mozilla Otari`
+  $('#ai-who').replaceChildren(...(own ? [make('b', '', 'Your key'), make('small', '', line)] : engine.publisherFundedLLM ? [make('b', '', free), make('small', '', 'Free AI, paid by this site')] : ['No AI key yet'])); $('#ai-free-name').textContent = `${free}. `
   $('#ask-ai').dataset.own = String(own); $('#ai-now').hidden = !own; $('#ai-now-text').textContent = line
 }
 $('#ai-change')?.addEventListener('click', () => choose($('#ai-panel').hidden)); $('#ai-back')?.addEventListener('click', () => { choose(false); $('#ns-input')?.focus() })
