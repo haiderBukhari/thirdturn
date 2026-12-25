@@ -28,6 +28,10 @@ const nextStep = (r: Room, now: number): string => {
 }
 /** What partners hold for a confirmed visit, and what they have cancelled since. */
 const reserved = (r: Room) => r.bookings?.map(b => `${b.what}: ${b.state === 'reserved' ? `reserved, ${b.id}` : b.state === 'lost' ? `CANCELLED by the partner, so ${affected(b.partner)}’s visit needs staff` : 'arranged another way by staff'}`).join('; ') || 'nothing'
+/** Whether anything is booked, said outright. A model once read the bare fields of a receipt as "nothing has been booked". */
+const booked = (r: Room) => r.receipt
+  ? `Yes. ${r.receipt.gains.length === 1 ? '1 visit was' : `${r.receipt.gains.length} visits were`} moved and booked: ${r.receipt.gains.map(g => `${g.person} from ${dateLabel(days[g.from])} to ${dateLabel(days[g.to])}`).join(', ')}`
+  : 'No. No visit has been moved yet, and every current booking stays as it is'
 /** True if a text that is about to leave the clinic names a patient. Checked in code, whatever an assistant was told. */
 export const namesAPatient = (text: string) => names.some(n => new RegExp(`(?<![\\p{L}])${n}(?![\\p{L}])`, 'iu').test(text.normalize('NFKC').replace(/\bDEMO_[A-Z0-9]{2,20}\b/g, '')))
 export const agents: Agent[] = [
@@ -42,7 +46,7 @@ export const tools: Tool[] = [
     const i = inputs(r, now), late = i.arrive - CUTOFF, bad = checks(i, i.source).filter(c => !c.ok), plan = currentPlan(r, now)
     const hit = smallestChange({ ...i, arrive: USUAL_ARRIVAL, fresh: true })
     const moves = (p: typeof plan) => p.gains.map(g => `${g.person} from ${dateLabel(days[g.from])} to ${dateLabel(days[g.to])}`).join(', ')
-    return { next_step_for_the_visitor: nextStep(r, now).replace(/"([^"]+)"/g, '“$1”'),
+    return { has_anything_been_booked: r.unknown ? 'Unknown until the receipt is read' : booked(r), next_step_for_the_visitor: nextStep(r, now).replace(/"([^"]+)"/g, '“$1”'),
       in_the_way: bad.map(c => c.id === 'ride' ? `Mina’s shuttle arrives at ${hhmm(i.arrive)}, but check-in closes at ${hhmm(CUTOFF)}, so Mina would be ${late} minutes too late for January 7` : c.detail).join('; ') || 'nothing',
       ...(r.receipt ? { smallest_fix: 'none needed, the change is confirmed', reserved_with_partners: reserved(r) }
         : plan.earlier ? { smallest_fix: `already found: the shuttle now arrives at ${hhmm(i.arrive)}, in time for the ${hhmm(CUTOFF)} check-in`, proposed_moves: moves(plan), said_yes: r.votes.join(', ') || 'nobody yet', said_no: r.declines.join(', ') || 'nobody' }
@@ -63,8 +67,8 @@ export const tools: Tool[] = [
       : { found: false, arrivals_tested: 31, reason: 'Something other than the ride is in the way' }
   } },
   { name: 'read_receipt', agent: 'clinic_desk', about: 'Looks for a confirmed change. Safe to repeat.', input: 'None', run: (r): Reading => r.receipt
-    ? { found: true, operation: r.receipt.id, revision: r.receipt.rev, applied_times: r.writes, bookings_changed: r.receipt.gains.length, status: r.receipt.status, reserved_with_partners: reserved(r) }
-    : { found: false, bookings_changed: 0 } },
+    ? { has_anything_been_booked: booked(r), found: true, operation: r.receipt.id, revision: r.receipt.rev, applied_times: r.writes, bookings_changed: r.receipt.gains.length, status: r.receipt.status, reserved_with_partners: reserved(r) }
+    : { has_anything_been_booked: booked(r), found: false, bookings_changed: 0 } },
   { name: 'read_ride_offer', agent: 'ride_agent', about: 'Returns the current ride offer, only after staff allowed contact.', input: 'None', run: (r, now): Reading => {
     if (r.step !== 'contacted') return { allowed: false, reason: 'Staff have not allowed contact with this partner' }
     if (r.provider.unavailable) return { allowed: true, available: false, reason: 'The dispatcher has no earlier ride' }

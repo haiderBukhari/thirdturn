@@ -44,6 +44,11 @@ test('after a lost reply only the receipt tool claims an outcome', () => {
   assert.match(String(read('check_plans', lost).status), /unknown/)
   assert.deepEqual([read('read_receipt', lost).found, read('read_receipt', lost).applied_times], [true, 1])
   assert.equal(read('read_receipt', newRoom()).found, false)
+  // Said outright, before and after, so no model has to work it out from bare fields.
+  for (const r of [newRoom(), asked(), agreed()]) for (const t of ['read_case', 'read_receipt']) assert.match(String(read(t, r).has_anything_been_booked), /^No\. /, t)
+  const plain = agreed(), done = act(plain, { type: 'confirm', id: 'OP-1', rev: plain.rev, staff: true }, T)
+  for (const t of ['read_case', 'read_receipt']) assert.match(String(read(t, done).has_anything_been_booked), new RegExp(`^Yes\\. ${done.receipt!.gains.length} visits were moved and booked: Mina from Jan 14 to Jan 7`), t)
+  assert.match(String(read('read_case', lost).has_anything_been_booked), /^Unknown/); assert.match(String(read('read_receipt', lost).has_anything_been_booked), /^Yes/)
 })
 test('coverage follows the chosen date', () => {
   const r = act(newRoom(), { type: 'facts', patch: { interpreter14: false } }, T)
