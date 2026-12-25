@@ -64,7 +64,7 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 | --- | --- | --- |
 | Domain rules and services on PostgreSQL | `npm test` | 105 of 105 pass (66 domain, 39 service) |
 | Open Slots on its own | `node --test` | 9 of 9 pass |
-| Real Chrome, separate browser sessions | `npm run test:browser` | 69 of 69 pass in about 60 seconds, three files at a time, also on a server without any key. Running ten files at once overloaded this computer and three files failed; they passed with less load |
+| Real Chrome, separate browser sessions | `npm run test:browser` | 70 of 70 pass in about 60 seconds, three files at a time, on a server started with `ROOMS_PER_MINUTE=200`, also on a server without any key. Running ten files at once overloaded this computer and three files failed; they passed with less load |
 | Official site checker, 4 sites | `npm run conformance` | All pass, with a local-http warning. **A real model answered on all 4 sites.** Each run spends a few model calls. Full output is in `reports/` |
 | Official partner link check, 3 links | same command | All pass |
 | Supplied kit | `node --test` in the kit | 28 of 28 pass. 24,576 comparisons identical to the supplied evidence |

@@ -50,6 +50,13 @@ test('the button opens the dispatcher’s desk in a new tab, more than once, and
   const stranger = await person(sys.browser, []); assert.equal((await stranger.goto(`${origins.clinic}/api/go/mobility?g=1`)).status(), 401)
   assert.deepEqual(errors, [])
 })
+test('the desk opens by itself when the first request fails or never answers', { timeout: 40_000 }, async () => {
+  await Promise.all(['fails', 'hangs'].map(async how => {
+    const p = await person(sys.browser, errors); let n = 0
+    await p.route('**/api/room', r => r.request().method() === 'POST' && n++ === 0 ? how === 'fails' ? r.fulfill({ status: 503, body: '{"error":"SERVER"}' }) : undefined : r.continue())
+    await p.goto(origins.clinic + '/app'); await p.locator('h1', { hasText: 'January 7 is open' }).waitFor({ timeout: 16_000 }); assert.equal(n, 2, how)
+  }))
+})
 test('the assistant: a no sends nothing, a yes is the same consent, and a new fact is read', { timeout: 60_000 }, async () => {
   const staff = await person(sys.browser, errors), dispatcher = await person(sys.browser, errors), seen = await standIn(staff)
   await staff.goto(origins.clinic + '/app'); await heading(staff, 'January 7 is open')

@@ -61,15 +61,20 @@ const busy = (on: boolean, button: Element | null) => {
   working += on ? 1 : -1; document.documentElement.classList.toggle('working', working > 0)
   if (on) button?.setAttribute('data-working', ''); else button?.removeAttribute('data-working')
 }
+/** Opens the visitor's room. A server that is just starting, or a reply that got lost, is asked again: with the same cookie the same room comes back. */
+async function enterRoom(tries = 3): Promise<Record<string, unknown>> {
+  try { const v = await ask('POST', '/api/room', {}, undefined, AbortSignal.timeout(10_000)); if (!v.room) throw new Error('OFFLINE'); return v }
+  catch (e) { if (tries < 2 || !['OFFLINE', 'SERVER'].includes((e as Error).message)) throw e; await new Promise(ok => setTimeout(ok, 700)); return enterRoom(tries - 1) }
+}
 export async function api(method: string, path: string, body?: unknown, bearer?: string): Promise<Record<string, unknown>> {
   if (method === 'GET' || path === '/api/room') return ask(method, path, body, bearer)
   const button = pressed; pressed = null; busy(true, button)
   try { return await ask(method, path, body, bearer) } finally { busy(false, button) }
 }
-async function ask(method: string, path: string, body?: unknown, bearer?: string): Promise<Record<string, unknown>> {
+async function ask(method: string, path: string, body?: unknown, bearer?: string, signal?: AbortSignal): Promise<Record<string, unknown>> {
   let r: Response
   const t = performance.now(), done = (out: Record<string, unknown> | null, error?: string) => request(method, path, body, performance.now() - t, out, error)
-  try { r = await fetch(path, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) }, body: body ? JSON.stringify(body) : undefined }) }
+  try { r = await fetch(path, { method, headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(bearer ? { authorization: `Bearer ${bearer}` } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: signal ?? null }) }
   catch { done(null, 'no reply'); throw new Error('OFFLINE') }
   const out = await r.json().catch(() => ({})) as Record<string, unknown>
   // An error without our own code came from the host in between, so the reply was lost and the server's record decides.
@@ -135,7 +140,7 @@ export function useLive(tell: Tell): Desk | null {
 
   useEffect(() => {
     let source: EventSource | undefined, gone = false
-    api('POST', '/api/room', {}).then(v => {
+    enterRoom().then(v => {
       if (gone) return
       take(v); source = new EventSource('/api/events')
       source.onopen = () => { setConnected(true); void refresh().catch(() => {}) } // Catches up on anything missed while disconnected.

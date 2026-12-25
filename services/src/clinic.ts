@@ -218,7 +218,7 @@ export function clinicRoutes(db: Db): { routes: Routes; close: () => void } {
   const routes: Routes = [
     ['POST', /^\/api\/room$/, async c => {
       if (cookie(c.req, staffCookie)) try { return await current(c) } catch { /* Expired or unknown. Start a new one. */ }
-      limit(`room:${c.ip}`, 30)
+      limit(`room:${c.ip}`, Number(process.env.ROOMS_PER_MINUTE) || 30) // The browser tests open more than that from one address.
       await db.q('DELETE FROM rooms WHERE expires_at < now()')
       const t = token(), scenario = alias()
       const row: Row = { id: randomUUID(), generation: 1, scenario, rev: 1, state: freshState(scenario), expires_at: new Date(Date.now() + roomLifetime) }
