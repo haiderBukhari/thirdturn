@@ -24,7 +24,7 @@ test('shows only what ran: people, calculations and requests with real times, th
   await click(staff, 'ask'); await staff.locator('.ask-ideas button', { hasText: 'Who still has to answer?' }).waitFor()
   await staff.fill('#ns-input', 'What is in the way?'); await click(staff, 'ns-send')
   await staff.locator('.ns-consent button', { hasText: /allow/i }).first().click(); await staff.locator('.ask-sources').waitFor()
-  assert.match(await staff.locator('.ask-sources').innerText(), /Based on Schedule revision \d+/); assert.ok(await count(staff, 'model') >= 2); assert.ok(await count(staff, 'agent') >= 2)
+  assert.match(await staff.locator('.ask-sources').innerText(), /Based on\s+Schedule revision \d+/); assert.ok(await count(staff, 'model') >= 2); assert.ok(await count(staff, 'agent') >= 2)
   await staff.locator('.ask-sources button').first().click(); await heading(staff, 'Four people')
 })
 test('the feed fits a phone and has no accessibility problem', { timeout: 40_000 }, async () => {

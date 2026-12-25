@@ -75,8 +75,8 @@ test('the assistant: a no sends nothing, a yes is the same consent, and a new fa
   assert.ok(partnerSaw && !/Mina|Bilal|Noor/.test(partnerSaw), 'the partner’s agent never receives a name')
   assert.ok(seen.every(s => s.to === origins.clinic && s.key === null), 'every model request goes through the clinic’s own server, without a key')
   // A visitor may still use their own account. Then their key goes to the provider and never to this site.
-  const n = seen.length; await staff.locator('#ask-more > summary').click(); await staff.locator('#ask-more summary', { hasText: 'AI model settings' }).click(); await staff.fill('#ns-key', 'stand-in-not-a-real-key'); await click(staff, 'ns-apply'); await staff.waitForLoadState()
-  if (!await staff.locator('#ns-input').isVisible()) await click(staff, 'ask')
+  const n = seen.length; await click(staff, 'ai-change', 'ai-own'); await staff.fill('#ns-key', 'stand-in-not-a-real-key'); await click(staff, 'ns-apply'); await staff.waitForLoadState()
+  await staff.locator('#ask-ai', { hasText: 'Your key' }).waitFor()
   await ask('Say nothing'); await answer('The model sent an empty reply')
   assert.ok(seen.length > n && seen.slice(n).every(s => s.to !== origins.clinic && s.key === 'Bearer stand-in-not-a-real-key'), JSON.stringify(seen.slice(n).map(s => s.to)))
   await click(staff, 'ask-close', 'view-activity'); assert.match(await staff.locator('main').innerText(), /Contacted Mobility desk/)

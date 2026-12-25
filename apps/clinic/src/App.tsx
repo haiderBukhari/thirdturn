@@ -6,6 +6,8 @@ import { currentPlan, isFresh, phase, votable, type Action } from '@thirdturn/do
 import { scenarios, type Scenario } from '@thirdturn/domain/selfcheck.ts'
 import { Chip, Icon, Mark, Stuck, Waiting, ease, type IconName } from '@thirdturn/ui/ui.tsx'
 import { patientCase } from '@thirdturn/domain/patient.ts'
+import { nextStep } from '@thirdturn/domain/tools.ts'
+import { pointAt } from './cards.ts'
 import { Home } from './home/Home.tsx'
 import { LIVE, useLive, useLocal, usePatient, type Desk, type Live, type Saved, type Tell } from './desk.ts'
 import { Activity } from './views/Activity.tsx'
@@ -51,8 +53,13 @@ const change = (f: () => void) => { // A short cross-fade where the browser has 
 export function App({ saved }: { saved?: Saved }) {
   const [open, setOpen] = useState(() => saved?.site === 2 ? saved.view !== 'home' : inApp())
   const launched = useRef(false)
-  const enter = (on: boolean) => { launched.current = on; try { history.pushState(null, '', LIVE ? on ? '/app' : '/' : on ? '#/openings' : ' ') } catch { /* Sandboxed frames may refuse. */ } change(() => setOpen(on)); scrollTo(0, 0) }
+  const enter = (on: boolean, welcome = on) => { launched.current = welcome; try { history.pushState(null, '', LIVE ? on ? '/app' : '/' : on ? '#/openings' : ' ') } catch { /* Sandboxed frames may refuse. */ } change(() => setOpen(on)); scrollTo(0, 0) }
   useEffect(() => { const back = () => setOpen(inApp()); addEventListener('popstate', back); return () => removeEventListener('popstate', back) }, [])
+  useEffect(() => { // The assistant can be asked on the homepage too. Showing a screen then opens the desk first.
+    if (open) return
+    const to = (e: Event) => { enter(true, false); setTimeout(() => dispatchEvent(new CustomEvent('thirdturn:go', { detail: (e as CustomEvent<string>).detail })), 120) }
+    addEventListener('thirdturn:go', to); return () => removeEventListener('thirdturn:go', to)
+  }, [open])
   useLayoutEffect(() => { document.documentElement.dataset.open = open ? 'app' : 'home' }, [open])
   useEffect(() => { document.title = open ? 'ThirdTurn clinic desk' : 'ThirdTurn' }, [open])
   const [notice, setNotice] = useState<{ text: string; bad: boolean } | null>(null)
@@ -117,7 +124,7 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
   }, [view, who])
 
   const split = mode === 'split' && watched.has(view)
-  useEffect(() => { const to = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === 'agents') { go('openings'); setMode('agents') } else { setMode('clinic'); go(v as View) } }; addEventListener('thirdturn:go', to); return () => removeEventListener('thirdturn:go', to) })
+  useEffect(() => { const to = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === 'agents') { go('openings'); setMode('agents') } else if (v === 'next_button') { setMode('clinic'); go('openings'); setSheet(false); setTimeout(() => pointAt(nextStep(room, now)), 220) } else { setMode('clinic'); go(v === 'explorer' ? 'agents' : v as View) } }; addEventListener('thirdturn:go', to); return () => removeEventListener('thirdturn:go', to) })
   const step = room.step === 'blocked' ? 'blocked' : 'found', arrive = room.whatIf?.arrive ?? 0
   useEffect(() => { calculate(room, now) }, [desk.origin, room.scenario, room.rev, arrive]) // One row for each time the facts changed.
   useEffect(() => { if (step === 'found' && !room.seen && !room.receipt) searched(room, now) }, [desk.origin, room.scenario, step])
@@ -126,6 +133,7 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
   const ph = phase(room, now), [status, tone] = statusOf(room, now)
   const commands: Command[] = useMemo(() => [
     ...nav.map(([v, label]) => ({ id: v, label: `Go to ${label}`, group: 'Screens', icon: v as IconName, run: () => go(v) })),
+    ...(LIVE ? [['ideas', 'Ask the AI for ideas', 'Give me ideas for this opening'], ['next', 'Ask the AI to show the next button', 'Show me the next button']].map(([id, label, q]) => ({ id: `ask-${id}`, label, group: 'Assistant', icon: 'ask' as IconName, run: () => void dispatchEvent(new CustomEvent('thirdturn:ask', { detail: q })) })) : []),
     { id: 'conditions', label: 'Open conditions', group: 'Actions', icon: 'sliders', run: () => { go('openings'); setSheet(true) } },
     { id: 'guide', label: 'Start the guided demo', group: 'Actions', icon: 'play', run: () => setStory(true) },
     { id: 'theme', label: 'Switch light or dark', group: 'Actions', icon: 'theme', run: flip },
@@ -139,6 +147,7 @@ function Shell({ saved, launched, desk, notice, setNotice, tell, leave }: ShellP
   const away = view !== 'openings' && view !== 'patient' // The guide steps aside on every other screen.
   const tour = <>{story && <Story start={begin} close={() => setStory(false)} explore={() => { setStory(false); showGuide(false); go('openings') }} evaluate={evaluate} />}{guide && !story && !away && <Tour stop={stopFor(room, now, view, who, !!live)} play={play} setPlay={setPlay} close={() => showGuide(false)} story={() => setStory(true)} again={() => { reset(); setPlay(true) }}
     explore={[{ id: 'try-watch', label: 'See what really ran', run: () => { showGuide(false); setMode('agents') } }, { id: 'try-sameday', label: 'Try the same-day case', run: () => go('sameday') }, { id: 'try-region', label: 'Run the outage drill', run: () => go('region') }]} />}</>
+  useEffect(() => { if (view === 'patient') dispatchEvent(new Event('thirdturn:close')) }, [view]) // The clinic's assistant has no place beside one patient's own view.
   if (view === 'patient') {
     const next = votable(room, now) ? currentPlan(room, now).route.find(h => h.person !== who && !room.votes.includes(h.person))?.person : undefined
     const presenter: Presenter = { setWho: p => go('patient', p), back: () => go('openings'), next }

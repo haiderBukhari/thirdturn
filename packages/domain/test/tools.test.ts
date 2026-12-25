@@ -5,7 +5,7 @@ import { act, newRoom, type Action, type Room } from '../src/room.ts'
 import { agents, namesAPatient, tools } from '../src/tools.ts'
 
 const run = (r: Room, ...as: Action[]) => as.reduce((x, a) => act(x, a, T), r)
-const read = (name: string, r: Room, choice?: string) => tools.find(t => t.name === name)!.run(r, T, choice)
+const read = (name: string, r: Room, choice?: string | Record<string, unknown>) => tools.find(t => t.name === name)!.run(r, T, choice)
 const asked = () => run(newRoom(), { type: 'find' }, { type: 'review' }, { type: 'allow' })
 const agreed = () => { const r = run(asked(), { type: 'offer', arrive: 530 }); return (['Mina', 'Bilal', 'Jo', 'Noor'] as const).reduce((x, who) => act(x, { type: 'accept', who, rev: x.rev }, T), r) }
 
@@ -14,6 +14,24 @@ test('every tool belongs to a listed agent and only reads', () => {
     assert.ok(agents.some(a => a.id === t.agent), t.name)
     for (const r of [newRoom(), asked(), agreed()]) { const before = JSON.stringify(r); t.run(r, T); assert.equal(JSON.stringify(r), before, t.name) }
   }
+})
+test('a what-if is worked out by the solver, says what it assumes and leaves the case alone', () => {
+  const r = newRoom(), before = JSON.stringify(r), idea = (t: Record<string, unknown>) => { const o = read('try_idea', r, t); return [o.people_earlier, o.days_gained] }
+  assert.deepEqual([idea({ says_no: ['Noor'] }), idea({ says_no: ['Bilal'] }), idea({ says_no: ['Mina'] })], [[3, 21], [3, 28], [0, 0]])
+  assert.deepEqual([idea({ arrive_at: '08:50' }), idea({ arrive_at: '08:55' }), idea({ minutes_earlier: 5 }), idea({ minutes_earlier: 10 })], [[4, 28], [0, 0], [0, 0], [4, 28]])
+  assert.deepEqual(idea({ arrive_at: '08:45', scanner_free: false }), [0, 0])
+  assert.match(JSON.stringify(read('try_idea', r, { says_no: ['Noor'] })), /08:50/); assert.equal(JSON.stringify(r), before)
+  for (const bad of [{}, { arrive_at: 'soon' }, { arrive_at: '23:00' }, { says_no: ['Dana'] }]) assert.equal(idea(bad)[0], undefined, JSON.stringify(bad))
+})
+test('ideas change with the case, and every number in them is the solver’s', () => {
+  const first = (r: Room) => JSON.stringify(read('suggest_ideas', r))
+  assert.match(first(newRoom()), /10 minutes earlier/); assert.notEqual(first(newRoom()), first(asked())); assert.notEqual(first(asked()), first(agreed()))
+})
+test('one patient, the history and a screen can be read, and an unknown one is refused', () => {
+  assert.equal(read('read_person', newRoom(), { person: 'Jo' }).person, 'Jo'); assert.equal(read('read_person', newRoom(), { person: 'Dana' }).person, undefined)
+  assert.match(String(read('read_person', act(newRoom(), { type: 'facts', patch: { interpreter14: false } }, T), { person: 'Jo' }).support), /confirmed for Jan 21\./)
+  assert.equal(read('read_history', asked()).events_in_total, asked().log.length)
+  assert.ok(read('open_screen', newRoom(), { screen: 'people' }).opened); assert.ok(!read('open_screen', newRoom(), { screen: 'admin' }).opened)
 })
 test('no ride offer is readable before consent, after a refusal, or before a reply', () => {
   assert.equal(read('read_ride_offer', newRoom()).allowed, false)

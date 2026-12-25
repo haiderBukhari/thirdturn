@@ -121,13 +121,17 @@ The first six tables belong to the clinic. The last group exists three times, on
 
 | Site | Agent | Reads with | Cannot |
 | --- | --- | --- | --- |
-| Clinic | `clinic_desk` | `read_case`, `read_receipt` | Book, approve, or contact a partner without a yes |
+| Clinic | `clinic_desk` | `read_case`, `read_person`, `read_history`, `read_receipt`, `try_idea`, `suggest_ideas`, `open_screen` | Book, approve, press a button, or contact a partner without a yes |
 | Clinic | `plan_reader` | `check_plans`, `find_shift` | Work out a plan itself. It reads the calculated one |
 | Mobility | `dispatch_reader`, in network `ride_agent` | `read_ride_offer` | Book or change a ride |
 | Imaging | `scan_reader`, in network `scan_agent` | `read_scan_window` | Change the scanner's schedule |
 | Interpretation | `coverage_reader`, in network `language_agent` | `read_coverage` | Change interpreter hours |
 
 Each site publishes its agent with the official manifest and network files, on the unmodified runtime in [`vendor/agentic-web`](vendor/agentic-web). The clinic accepts only its three named partners.
+
+**What you can ask.** Why something is blocked, what would fix it, ideas for the case, any what-if ("What if Noor says no?"), one patient, what happened so far, a short draft, or "Show me the next button". The numbers in the card under an answer come from the scheduling code, not from the model. Nothing a question does is saved or sent.
+
+**Whose AI answers.** The free AI is the default. This site pays for it, and it is limited: 1,500 model calls a day for everyone, 150 for one visitor and 40 a minute. One question uses about 2 to 6. When a limit is reached, the chat says so, offers **Use my own key**, and the page keeps working without the AI. Under **Change AI** a visitor can use their own provider, key and model, test the key, go back to the free AI, or forget the key. That key stays in the browser and goes straight to the provider. Our server refuses any request that carries one, so it is never mixed with ours.
 
 **Ask by typing or by voice.** Press **Ask or call**. A call turns speech into text, uses the same agents and the same limits, and reads the answer aloud. Permission is always a click, never a spoken word.
 
@@ -199,12 +203,12 @@ The four sites run as one Vercel Function with a Neon database, or as one contai
 
 ## Tests
 
-Results from December 24, 2026, on one computer:
+Results from December 25, 2026, on one computer:
 
 | What | Command | Result |
 | --- | --- | --- |
-| Scheduling rules and server, on real PostgreSQL | `npm test` | 100 of 100 pass |
-| Everything a person does, in real Chrome | `npm run test:browser` | 62 of 62 pass |
+| Scheduling rules and server, on real PostgreSQL | `npm test` | 105 of 105 pass |
+| Everything a person does, in real Chrome | `npm run test:browser` | 69 of 69 pass |
 | Open Slots on its own | `node --test` in its folder | 9 of 9 pass |
 | Types | `npm run typecheck` | No errors |
 | Official challenge checker, 4 sites and 3 partner links | `npm run conformance` | All pass, with a real model answer on every site. It warns that local addresses are not HTTPS. The same check on the public sites is saved in [`reports/production`](reports/production) |

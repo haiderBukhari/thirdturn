@@ -19,8 +19,8 @@ export function Tour({ stop, play, setPlay, close, story, again, explore }: Prop
   const still = useReducedMotion(), dock = useRef<HTMLElement>(null), spot = useRef<HTMLDivElement>(null), hand = useRef<HTMLDivElement>(null)
   const [here, setHere] = useState(false), running = play && !stop.yours && !stop.end, hold = holdFor(stop)
   useEffect(() => { // The page makes room for the bar, so it never hides anything.
-    const set = () => document.documentElement.style.setProperty('--dock', `${dock.current!.offsetHeight + 8}px`), o = new ResizeObserver(set)
-    o.observe(dock.current!); set(); return () => { o.disconnect(); document.documentElement.style.removeProperty('--dock') }
+    const bar = dock.current!, set = () => document.documentElement.style.setProperty('--dock', `${bar.offsetHeight + 8}px`), o = new ResizeObserver(set)
+    o.observe(bar); set(); return () => { o.disconnect(); document.documentElement.style.removeProperty('--dock') }
   }, [])
   const latest = useRef(stop); latest.current = stop
   useEffect(() => { // Follows the control wherever it is, while the page scrolls or changes.

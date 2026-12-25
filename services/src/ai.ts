@@ -41,15 +41,26 @@ export function aiRoutes(site: Site, db: Db): Routes {
     await pipeline(Readable.fromWeb(r.body as ReadableStream), c.res).catch(() => {}) // The visitor left, or the service stopped halfway.
   }
   return [
+    // Who pays, for which model, and how much of today's free share this visitor has left. Asking costs nothing.
+    ['GET', /^\/api\/ai$/, async c => {
+      limit(`left:${c.ip}`, 60)
+      const who = hash(`${secret}:${c.ip}`).slice(0, 16), top = daily.model(), mine = Math.ceil(top / 10)
+      const rows = await db.q<{ who: string; n: number }>("SELECT who, n FROM spend.used WHERE day = current_date AND what = 'model' AND who IN ($1, 'everyone')", [who])
+      const used = (w: string) => Number(rows.find(r => r.who === w)?.n ?? 0)
+      return { on: !!key.model(), model: MODEL, left: key.model() ? Math.max(0, Math.min(1, (mine - used(who)) / mine, (top - used('everyone')) / mine)) : 0 }
+    }],
     // The official runtime's "publisher-funded router". It shows a plain-text refusal to the visitor word for word.
     ['POST', /^\/api\/ai\/v1\/chat\/completions$/, async c => {
       ours(c)
-      if (!key.model()) return say(c, 503, 'This site’s AI is not set up. You can add your own key under AI model settings, or use the page without the assistant.')
+      // A visitor's own key goes from their browser to their provider. If one ever turns up here, it is not used, kept or swapped for ours.
+      if (c.req.headers.authorization) return say(c, 400, 'This address only serves the free AI that ThirdTurn pays for, so your own key was not used here. Choose “My own key” under Change AI, and your browser will send it straight to your provider.')
+      if (!key.model()) return say(c, 503, 'This site’s AI is not set up. You can use your own key under Change AI, or use the page without the assistant.')
       const { model, messages, tools } = c.body
-      if (model !== MODEL) return say(c, 400, `This site only pays for ${MODEL}. Add your own key under AI model settings to use another model.`)
+      if (model !== MODEL) return say(c, 400, `This site only pays for ${MODEL}. Use your own key under Change AI to pick another model.`)
       if (!Array.isArray(messages) || !messages.length || messages.length > 200) throw new HttpError(400, 'BAD_INPUT')
       try { await spend(c, 'model', 1) } catch (e) {
-        if (e instanceof HttpError && e.status === 429) return say(c, 429, 'The free allowance for this demo is used up for now. Try again later, or add your own key under AI model settings. The page itself still works.')
+        if (e instanceof HttpError && e.status === 429) return say(c, 429, e.message === 'TOO_MANY' ? 'That was a lot of questions in one minute. Wait a moment and ask again, or use your own key under Change AI.'
+          : 'Today’s free AI allowance for you on this demo is used up. It fills up again tomorrow. To keep going now, use your own key under Change AI. The page itself still works without the AI.')
         throw e
       }
       const signal = gone(c, 120_000), body = JSON.stringify({ model, messages, stream: true, max_tokens: 4000, ...(Array.isArray(tools) && tools.length ? { tools, tool_choice: 'auto' } : {}) })

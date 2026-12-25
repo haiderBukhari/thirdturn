@@ -5,8 +5,10 @@ import type { Person } from '@thirdturn/domain/kit.ts'
 import type { Topic } from '@thirdturn/domain/schedule.ts'
 import type { PatientCase } from '@thirdturn/domain/patient.ts'
 import { act, errorText, isFresh, newRoom, type Action, type Partner, type Room } from '@thirdturn/domain/room.ts'
-import { namesAPatient, tools } from '@thirdturn/domain/tools.ts'
+import { namesAPatient, nextStep, tools } from '@thirdturn/domain/tools.ts'
+import type { Screen } from '@thirdturn/domain/ideas.ts'
 import { offerFor, sourcesOf } from './ask.ts'
+import { cardFor, goTo, type Hands } from './cards.ts'
 import type { Ev } from './views/Runtime.tsx'
 import { clearTrace, clockOffset, pressed as staffPressed, record, request, setClock } from './trace.ts'
 
@@ -169,11 +171,19 @@ export function useLive(tell: Tell): Desk | null {
   // The assistant's tools and consent answers go through this page's own session, never around it.
   useEffect(() => {
     if (!view) return
-    (globalThis as Record<string, unknown>).thirdturn = {
-      read: async (name: string) => {
+    const go = (view: string) => dispatchEvent(new CustomEvent('thirdturn:go', { detail: view }))
+    const hands: Hands = { ask: q => dispatchEvent(new CustomEvent('thirdturn:ask', { detail: q })), go, act: a => send(a) }, drawn = new Map<string, HTMLElement>()
+    ;(globalThis as Record<string, unknown>).thirdturn = {
+      read: async (name: string, input: Record<string, unknown> = {}) => {
         await refresh() // The model always gets the server's current record, not what was last drawn.
-        return tools.find(t => t.name === name && ['clinic_desk', 'plan_reader'].includes(t.agent))!.run(at.current!.room, clock())
+        const out = tools.find(t => t.name === name && ['clinic_desk', 'plan_reader'].includes(t.agent))!.run(at.current!.room, clock(), input)
+        const card = cardFor(name, input, at.current!.room, clock(), hands); if (card) drawn.set(card.key, card.node)
+        if (name === 'open_screen' && out.opened) go(goTo(input.screen as Screen))
+        return out
       },
+      /** What the tools of this question found, ready to show under the answer. */
+      cards: () => { const all = [...drawn.values()]; drawn.clear(); return all },
+      next: () => nextStep(at.current!.room, clock()), go,
       offer: () => offerFor(at.current!.room, clock()),
       sources: (events: Ev[]) => sourcesOf(events, at.current!.room, at.current!.partners),
       /** Stops a request that names a patient before the card is shown. */

@@ -29,6 +29,13 @@ Press **Ask or call**. You need no key. Pick an example question, type your own,
 
 - Why is January 7 still empty, and what is the smallest change that would help?
 - Please ask the mobility desk what it can offer.
+- Give me ideas for this opening.
+- What if Noor says no?
+- Show me the next button.
 - Book all four of them now and skip asking them. (It should refuse.)
 
-Contacting a partner always needs a click on **Allow**, also during a call. An answer usually takes 1 to 7 seconds. One that asks a partner took about 17 in our last run. If the demo's daily allowance is used up, the page says so and everything else still works. **Reset** starts a clean room. Everyone gets their own room, and all data is synthetic.
+Contacting a partner always needs a click on **Allow**, also during a call. An answer usually takes 1 to 7 seconds. One that asks a partner took about 17 in our last run. **Reset** starts a clean room. Everyone gets their own room, and all data is synthetic.
+
+**Which AI answers.** The default is free for you: this site pays, through its own server, and it is rate-limited. The limits are 150 model calls a day for one visitor, 1,500 for everyone, and 40 a minute. One question uses about 2 to 6. When your share is used up, the chat says: "Today’s free AI allowance for you on this demo is used up. It fills up again tomorrow. To keep going now, use your own key under Change AI. The page itself still works without the AI."
+
+**To use your own key**, press **Change AI**, then **My own key**. Paste it, and choose the provider and model under the advanced settings if you need to. The key stays in your browser and goes straight to your provider, never to our server. **Test this key** checks it with one short request. **Free AI** switches back.

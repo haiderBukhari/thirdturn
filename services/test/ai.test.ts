@@ -26,12 +26,24 @@ const chat = (body: object = {}, headers: Record<string, string> = {}, site = 'c
   headers: { 'content-type': 'application/json', origin: t.origins[site as 'clinic'], ...headers }, body: JSON.stringify({ model: 'google/gemini-2.5-flash', messages: [{ role: 'user', content: 'hi' }], ...body }) })
 
 test('the server adds the key, streams the reply, and forwards nothing else the page sent', async () => {
-  const r = await chat({ user: 'someone', max_tokens: 9_000_000 }, { authorization: 'Bearer visitor-key', cookie: 'tt_clinic_staff=private' })
+  const r = await chat({ user: 'someone', max_tokens: 9_000_000 }, { cookie: 'tt_clinic_staff=private' })
   assert.deepEqual([r.status, await r.text()], [200, 'data: {"a":1}\n\ndata: [DONE]\n\n'])
   const at = seen.at(-1)!, body = JSON.parse(at.body.toString())
   assert.equal(at.headers.authorization, 'Bearer MODEL-KEY'); assert.equal(at.headers.cookie, undefined)
   assert.deepEqual([body.user, body.max_tokens, body.stream], [undefined, 4000, true])
   assert.ok(!JSON.stringify([...r.headers]).includes('MODEL-KEY'))
+})
+test('a visitor’s own key is never mixed with the site’s: a call that carries one is refused and goes nowhere', async () => {
+  const n = seen.length, r = await chat({}, { authorization: 'Bearer visitor-key' }), text = await r.text()
+  assert.equal(r.status, 400); assert.match(r.headers.get('content-type')!, /text\/plain/); assert.ok(!/visitor-key|MODEL-KEY/.test(text)); assert.equal(seen.length, n)
+})
+test('the page can show which AI is on and how much of today’s free share is left', async () => {
+  await sql.query('DELETE FROM spend.used'); process.env.AI_DAILY_CALLS = '100'
+  const read = async () => (await fetch(`${t.origins.clinic}/api/ai`)).json()
+  assert.deepEqual(await read(), { on: true, model: 'google/gemini-2.5-flash', left: 1 })
+  await chat(); await chat(); assert.equal((await read()).left, .8)
+  await sql.query("UPDATE spend.used SET n = 100 WHERE who = 'everyone'"); assert.equal((await read()).left, 0)
+  delete process.env.AI_DAILY_CALLS; await sql.query('DELETE FROM spend.used')
 })
 test('another page, a script without an origin, or another model gets nothing', async () => {
   const n = seen.length

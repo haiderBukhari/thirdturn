@@ -1,6 +1,6 @@
 # ThirdTurn status
 
-December 24, 2026. Milestones 1 to 8 of 9 in [PLAN.md](PLAN.md) are built, and online.
+December 25, 2026. Milestones 1 to 8 of 9 in [PLAN.md](PLAN.md) are built, and online.
 
 **Online:** [thirdturn.vercel.app](https://thirdturn.vercel.app), on Vercel with a Neon database. On December 24, 2026 the official checker passed on all four public sites and three partner links, with a real model answering on each. The full story also passed there in three separate browsers, with a scripted stand-in for the model in the assistant part.
 
@@ -43,7 +43,7 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 - **Reservations.** On confirming, each partner reserves the exact version everybody agreed to, all or none. A repeat returns the same reservation. A cancellation after the receipt tells staff and the patient, leaves the receipt as history, and can be reserved again.
 - **A scanner that fails, live.** Imaging goes offline on its own site. The clinic pauses, asks about a backup with permission, compares the ways out with the same solver, and asks everybody again.
 - **A live agent view.** **Agents** and **Split** list real presses, calculations, web requests and model calls with their times. Nothing is staged, and codes, links and answers are left out.
-- **An assistant that follows the case.** Its suggestions change with the step, and each answer lists the records it read.
+- **An assistant that follows the case.** It suggests ideas, tests what-ifs with the same two solvers, looks up one patient or the history, writes short drafts, opens a screen and outlines the next button. Result cards are drawn from what the tools returned, not from the model's words. Its suggestions change with the step, the steps show live from the runtime's own trace, and each answer lists the records it read. It has no tool that books, and it never presses a button.
 - **Simpler to enter.** Guided demo, Explore freely or Technical evaluation. Harder screens fold into an Advanced workspace.
 - **Open Slots page.** `/open-slots` plans any table of dates, reads CSV in the page, and shows the code. The application uses this same package.
 - **The signature story, live.** A refusal contacts nobody. After a yes, the dispatcher pairs with a one-time code, replies 08:51 then 08:50, and the clinic reads each new version from the mobility site. Bilal declines, everyone is asked again, staff confirm, one receipt.
@@ -52,19 +52,19 @@ The database is private to this folder (`.data/`, socket only). It does not touc
 - **Clinic safety.** Server-side roles, answers tied to a revision, atomic change, repeated confirmations write once, a lost reply is resolved by lookup, reset ends old sessions.
 - **Partner facts.** Quotes are checked for reference, date, price, access, return time, version and expiry. A notice is only a hint to read again.
 - **Names stay inside.** If the assistant writes a patient's name into a partner request, the page stops it before anyone is asked. This is a check in code, not only an instruction.
-- **No key for visitors.** The Otari and ElevenLabs keys live in the server's environment. Every use is counted in the database, with a daily limit per visitor and for everyone. A visitor may still use their own account, and that key never reaches this site.
+- **No key for visitors.** The Otari and ElevenLabs keys live in the server's environment. Every use is counted in the database, with a daily limit per visitor and for everyone. **Change AI** in the chat switches to a visitor's own provider, key and model and back, tests the key, and forgets it. That key goes straight to the provider. Our server answers 400 to any request that carries one and never swaps in ours. At a limit the chat says so and offers **Use my own key**.
 - **Live calls.** Press **Ask or call**, then **Start a call**. Speech becomes text, goes through the same chat, agents and rules, and the short answer is read out. Permission is always a click. Closing the panel hangs up. The site keeps no recording.
 - **Ready for Vercel and Neon.** `npm run build:vercel` bundles the four sites into one function. The bundle ran the full story over https on a fresh database with Neon-like rights.
 - **Also a container.** One port, four domains. See [docs/Deploy.md](docs/Deploy.md).
 - **Offline demo.** `apps/clinic/dist/index.html` is one file that tells the same story with no network. In it the dispatcher and clinic record are simulated, and it says so.
 
-## Tests run on December 24
+## Tests run on December 25
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Domain rules and services on PostgreSQL | `npm test` | 100 of 100 pass (63 domain, 37 service) |
+| Domain rules and services on PostgreSQL | `npm test` | 105 of 105 pass (66 domain, 39 service) |
 | Open Slots on its own | `node --test` | 9 of 9 pass |
-| Real Chrome, separate browser sessions | `npm run test:browser` | 62 of 62 pass in about 50 seconds, three files at a time, also on a server without any key. Running ten files at once overloaded this computer and three files failed; they passed with less load |
+| Real Chrome, separate browser sessions | `npm run test:browser` | 69 of 69 pass in about 60 seconds, three files at a time, also on a server without any key. Running ten files at once overloaded this computer and three files failed; they passed with less load |
 | Official site checker, 4 sites | `npm run conformance` | All pass, with a local-http warning. **A real model answered on all 4 sites.** Each run spends a few model calls. Full output is in `reports/` |
 | Official partner link check, 3 links | same command | All pass |
 | Supplied kit | `node --test` in the kit | 28 of 28 pass. 24,576 comparisons identical to the supplied evidence |

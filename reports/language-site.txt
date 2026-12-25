@@ -1,5 +1,5 @@
-Key: CONFORMANCE_OTARI_API_KEY is not set, so the check skips the real model request to Otari.
-Key: everything else runs, and the result can still PASS, but it won't confirm that a real model accepts the page's requests.
+Key: CONFORMANCE_OTARI_API_KEY couldn't be tested just now: no answer (fetch failed). That is Otari being busy, not the key, so the check goes on with it.
+Key: it goes on one request only, the page's real request to Otari after the scripted turns, which tries again if Otari is still busy. The page never gets it.
 Page check: try 1 of up to 3.
 Page check: opening the page, with no key.
 Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).

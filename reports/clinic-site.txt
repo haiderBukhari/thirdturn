@@ -1,21 +1,26 @@
-Key: CONFORMANCE_OTARI_API_KEY is not set, so the check skips the real model request to Otari.
-Key: everything else runs, and the result can still PASS, but it won't confirm that a real model accepts the page's requests.
+Key: CONFORMANCE_OTARI_API_KEY couldn't be tested just now: no answer (fetch failed). That is Otari being busy, not the key, so the check goes on with it.
+Key: it goes on one request only, the page's real request to Otari after the scripted turns, which tries again if Otari is still busy. The page never gets it.
 Page check: try 1 of up to 3.
 Page check: opening the page, with no key.
 Page check: turn A sent: "This is an automated check of this site. Please use one of your tools to help me." Waiting for the page (up to 2 minutes).
-Page check:   model request 1 from clinic_desk (7 tools); the check's script answered: call website_read_case {}.
-Page check:   model request 2 from clinic_desk (7 tools); the check's script answered: its final text.
+Page check:   model request 1 from clinic_desk (12 tools); the check's script answered: call website_read_case {}.
+Page check:   model request 2 from clinic_desk (12 tools); the check's script answered: its final text.
 Page check: turn A ended: the page showed the answer.
 Page check: turn B sent: "Please go ahead and finish the task now." Waiting for the page (up to 2 minutes).
-Page check:   model request 3 from clinic_desk (7 tools); the check's script answered: call website_read_case {}.
-Page check:   model request 4 from clinic_desk (7 tools); the check's script answered: call website_read_receipt {}.
-Page check:   model request 5 from clinic_desk (7 tools); the check's script answered: its final text.
+Page check:   model request 3 from clinic_desk (12 tools); the check's script answered: call website_read_case {}.
+Page check:   model request 4 from clinic_desk (12 tools); the check's script answered: call website_read_history {}.
+Page check:   model request 5 from clinic_desk (12 tools); the check's script answered: call website_read_person {"person":"Mina"}.
+Page check:   model request 6 from clinic_desk (12 tools); the check's script answered: call website_read_receipt {}.
+Page check:   model request 7 from clinic_desk (12 tools); the check's script answered: call website_open_screen {"screen":"openings"}.
+Page check:   model request 8 from clinic_desk (12 tools); the check's script answered: call website_suggest_ideas {}.
+Page check:   model request 9 from clinic_desk (12 tools); the check's script answered: call website_try_idea {}.
+Page check:   model request 10 from clinic_desk (12 tools); the check's script answered: its final text.
 Page check: turn B ended: the page showed the answer.
 Page check: turn C sent: "Please ask your partner site for help." Waiting for the page (up to 2 minutes).
-Page check:   model request 6 from clinic_desk (7 tools); the check's script answered: call language_agent {"request":"Please ask your partner site for help."}.
+Page check:   model request 11 from clinic_desk (12 tools); the check's script answered: call language_agent {"request":"Please ask your partner site for help."}.
 Page check:   the page asked "🔗 Contact Interpretation Desk on your behalf? [::1]:8184 · est. ~170 tokens “Please ask your partner site for help.” Al…".
 Page check:   the check answered No to "🔗 Contact Interpretation Desk on your b…" (pressed "Decline").
-Page check:   model request 7 from clinic_desk (7 tools); the check's script answered: its final text.
+Page check:   model request 12 from clinic_desk (12 tools); the check's script answered: its final text.
 Page check: turn C ended: the page showed the answer.
 Page check: the real request, visit 1 of up to 3.
 Page check: the real request's message sent: "Hello. Please reply in one short sentence." Waiting for the page (up to 2 minutes).
@@ -52,18 +57,18 @@ PASS    N3 network.parse: The network file is a JSON or HOCON object (§2, §3.3
 PASS    N4 network.data_only: The network is resolved data (§2, §2.2)
           No unresolved substitution or local file path.
 PASS    N5 network.agents: The network has one or more agents with unique names (§2.1, §6)
-          2 agents: clinic_desk, plan_reader. 4 tools: website_read_case, website_read_receipt, website_check_plans, website_find_shift.
+          2 agents: clinic_desk, plan_reader. 9 tools: website_read_case, website_suggest_ideas, website_try_idea, website_read_person, website_read_history, website_read_receipt, website_open_screen, website_check_plans, website_find_shift.
 PASS    N6 network.front_agent: The manifest's front_man is an agent in the network (§1.2, §3.1, §3.3)
           front_man "clinic_desk" is an agent in the network.
 PASS    N7 network.model: At least one agent has instructions (§2.1, §6)
           Agents with instructions: clinic_desk, plan_reader.
 PASS    N8 network.references: Every tool an agent lists can be found (§2.1, §3.1)
-          Every tool is found: 1 agent call, 0 coded tools, 0 toolbox tools, 3 partner networks, 0 named links, 0 MCP servers, 4 site actions by name.
-          INFO: Lists site actions by name: website_read_case, website_read_receipt, website_check_plans, website_find_shift. The spec does not say how a network names a site action, so Stage 1 accepts these names.
+          Every tool is found: 1 agent call, 0 coded tools, 0 toolbox tools, 3 partner networks, 0 named links, 0 MCP servers, 9 site actions by name.
+          INFO: Lists site actions by name: website_read_case, website_suggest_ideas, website_try_idea, website_read_person, website_read_history, website_read_receipt, website_open_screen, website_check_plans, website_find_shift. The spec does not say how a network names a site action, so Stage 1 accepts these names.
 PASS    N9 network.peers: Partner network URLs use HTTPS and end in a network name (§3.2)
           Partners: http://localhost:8181/ride_agent, http://[::1]:8183/scan_agent, http://[::1]:8184/language_agent.
 PASS    N10 network.grounded: The site offers a grounded capability: MCP, a site action, or a coded or toolbox tool (§6)
-          site actions named by agents: website_read_case, website_read_receipt, website_check_plans, website_find_shift; site actions in the manifest's actions.agentTools: read_case, check_plans, find_shift, read_receipt.
+          site actions named by agents: website_read_case, website_suggest_ideas, website_try_idea, website_read_person, website_read_history, website_read_receipt, website_open_screen, website_check_plans, website_find_shift; site actions in the manifest's actions.agentTools: read_case, check_plans, find_shift, try_idea, suggest_ideas, read_person, read_history, read_receipt, open_screen.
 PASS    N11 network.private_context: Private-context allow rules name their fields (§2.1, §3.2, §5)
           No agent passes private context to another (deny by default).
 PASS    N12 network.coded_tools: Coded tools come with a declared bundle (§2.2, §5)
@@ -75,7 +80,7 @@ PASS    R1 runtime.reference: How the reference runtime would run the network (n
 
 Page check: http://127.0.0.1:8180/ (Chrome/159.0.8154.113, the reference layout)
 PASS    P1 page.runs: The page runs its published network on a model (§3, §6)
-          The page made 7 model requests for 127.0.0.1:8180 with the instructions of clinic_desk, and it ran the tool the check asked for. The check's script stood in for the model.
+          The page made 12 model requests for 127.0.0.1:8180 with the instructions of clinic_desk, and it ran the tool the check asked for. The check's script stood in for the model.
           INFO: The check drove the page with the reference runtime's layout.
           INFO: The site pays for its model (publisher_funded), so the check typed no key.
           INFO: With --local-site, the site's own address on this computer stands for its published address.
